@@ -1,0 +1,3449 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 市場反轉與結構監控儀表板 | AI Market Reversal Radar</title>
+  <meta name="description" content="華爾街機構研究等級的 AI 市場反轉監控儀表板：以現金流 × 庫存 × 信用利差追蹤敘事轉折，聯動五段式部位與現金水位決策引擎。" />
+
+  <!-- Google Fonts: Noto Sans TC, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            midnight: '#0B1120',
+            panel: '#111827',
+            ink: '#F8FAFC',
+            muted: '#94A3B8',
+            emeraldSignal: '#10B981',
+            amberSignal: '#F59E0B',
+            roseSignal: '#F43F5E'
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      --bg-base: #0B1120;
+      --bg-card: rgba(17, 24, 39, 0.84);
+      --border-subtle: rgba(148, 163, 184, 0.15);
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+      --rose: #F43F5E;
+    }
+
+    html {
+      scroll-padding-top: 84px;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(16, 185, 129, 0.08), transparent),
+        radial-gradient(ellipse 60% 40% at 85% 15%, rgba(56, 189, 248, 0.06), transparent);
+      color: var(--text-primary);
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      transition: border-color 0.28s ease, box-shadow 0.28s ease, transform 0.22s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(148, 163, 184, 0.28);
+    }
+
+    /* Semantic Glow States for Indicator Cards */
+    .card-glow-green {
+      border-color: rgba(16, 185, 129, 0.42) !important;
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6), 0 0 24px -6px rgba(16, 185, 129, 0.18), inset 0 1px 0 rgba(16, 185, 129, 0.14);
+    }
+
+    .card-glow-yellow {
+      border-color: rgba(245, 158, 11, 0.42) !important;
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6), 0 0 24px -6px rgba(245, 158, 11, 0.16), inset 0 1px 0 rgba(245, 158, 11, 0.12);
+    }
+
+    .card-glow-red {
+      border-color: rgba(244, 63, 94, 0.50) !important;
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65), 0 0 28px -5px rgba(244, 63, 94, 0.24), inset 0 1px 0 rgba(244, 63, 94, 0.16);
+    }
+
+    /* Executive Banner States */
+    .exec-green {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(17, 24, 39, 0.92) 65%);
+      border-color: rgba(16, 185, 129, 0.45);
+      box-shadow: 0 18px 40px -16px rgba(16, 185, 129, 0.22);
+    }
+
+    .exec-yellow {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.13) 0%, rgba(17, 24, 39, 0.92) 65%);
+      border-color: rgba(245, 158, 11, 0.42);
+      box-shadow: 0 18px 40px -16px rgba(245, 158, 11, 0.18);
+    }
+
+    .exec-red {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.16) 0%, rgba(17, 24, 39, 0.92) 65%);
+      border-color: rgba(244, 63, 94, 0.52);
+      box-shadow: 0 18px 40px -16px rgba(244, 63, 94, 0.28);
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(148, 163, 184, 0.18);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #F8FAFC;
+      border: 2px solid #0B1120;
+      box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.45), 0 2px 6px rgba(0, 0, 0, 0.5);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 3px rgba(248, 250, 252, 0.35), 0 2px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #F8FAFC;
+      border: 2px solid #0B1120;
+      box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.45);
+      cursor: pointer;
+    }
+
+    .nav-link-active {
+      color: #F8FAFC !important;
+      background: rgba(148, 163, 184, 0.14);
+      border-color: rgba(148, 163, 184, 0.25);
+    }
+
+    /* Smooth scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.4);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-ink selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Sticky Top Navigation Bar -->
+  <header class="sticky top-0 z-50 border-b border-slate-400/15 bg-[#0B1120]/85 backdrop-blur-xl">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="flex h-16 items-center justify-between gap-3">
+        <!-- Brand -->
+        <a href="#module-0" class="flex items-center gap-2.5 shrink-0 group">
+          <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-400/20 bg-slate-900/90 text-emerald-400 shadow-inner transition group-hover:border-emerald-400/40">
+            <i data-lucide="radar" class="h-5 w-5"></i>
+          </div>
+          <div class="hidden sm:block">
+            <div class="text-sm font-semibold tracking-tight text-slate-100">AI Market Radar</div>
+            <div class="text-[11px] text-slate-400 tracking-wide">INSTITUTIONAL MONITOR</div>
+          </div>
+        </a>
+
+        <!-- Nav Links -->
+        <nav id="top-nav" class="flex items-center gap-1 overflow-x-auto py-1 no-scrollbar" aria-label="主要導覽">
+          <a href="#module-0" data-target="module-0" class="nav-item whitespace-nowrap rounded-lg border border-transparent px-2.5 py-1.5 text-xs sm:text-sm font-medium text-slate-400 transition hover:text-slate-100 hover:bg-slate-800/60">
+            總覽訊號
+          </a>
+          <a href="#module-1" data-target="module-1" class="nav-item whitespace-nowrap rounded-lg border border-transparent px-2.5 py-1.5 text-xs sm:text-sm font-medium text-slate-400 transition hover:text-slate-100 hover:bg-slate-800/60">
+            5大硬指標
+          </a>
+          <a href="#module-4" data-target="module-4" class="nav-item whitespace-nowrap rounded-lg border border-transparent px-2.5 py-1.5 text-xs sm:text-sm font-medium text-slate-400 transition hover:text-slate-100 hover:bg-slate-800/60">
+            部位決策
+          </a>
+          <a href="#module-5" data-target="module-5" class="nav-item whitespace-nowrap rounded-lg border border-transparent px-2.5 py-1.5 text-xs sm:text-sm font-medium text-slate-400 transition hover:text-slate-100 hover:bg-slate-800/60">
+            核心配置
+          </a>
+          <a href="#module-6" data-target="module-6" class="nav-item whitespace-nowrap rounded-lg border border-transparent px-2.5 py-1.5 text-xs sm:text-sm font-medium text-slate-400 transition hover:text-slate-100 hover:bg-slate-800/60">
+            穿透曝險
+          </a>
+          <a href="#module-2" data-target="module-2" class="nav-item whitespace-nowrap rounded-lg border border-transparent px-2.5 py-1.5 text-xs sm:text-sm font-medium text-slate-400 transition hover:text-slate-100 hover:bg-slate-800/60">
+            劇本與紅隊
+          </a>
+          <a href="#module-3" data-target="module-3" class="nav-item whitespace-nowrap rounded-lg border border-transparent px-2.5 py-1.5 text-xs sm:text-sm font-medium text-slate-400 transition hover:text-slate-100 hover:bg-slate-800/60">
+            檢核與匯出
+          </a>
+        </nav>
+
+        <!-- Quick Utility Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-nav-export" type="button" class="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20 hover:border-emerald-400/50">
+            <i data-lucide="download" class="h-3.5 w-3.5"></i>
+            匯出報告
+          </button>
+          <button id="btn-reset-all" type="button" title="重置預設值" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-400/20 bg-slate-800/60 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-rose-500/15 hover:text-rose-300 hover:border-rose-500/35">
+            <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+            <span class="hidden sm:inline">重置預設</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-12">
+
+    <!-- =========================================================
+         模組 0：頂部總覽與「即時訊號判定引擎」（Executive Signal Header）
+         ========================================================= -->
+    <section id="module-0" class="scroll-mt-24 space-y-6">
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+        <div class="space-y-2">
+          <div class="inline-flex items-center gap-2 rounded-md border border-slate-400/20 bg-slate-900/75 px-2.5 py-1 text-[11px] font-medium tracking-wider text-slate-300 uppercase">
+            <i data-lucide="shield-check" class="h-3.5 w-3.5 text-emerald-400"></i>
+            <span>Institutional Research Terminal</span>
+            <span class="text-slate-600">|</span>
+            <span id="header-quarter-badge" class="tabular-nums text-slate-200">2026 Q4</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-slate-50">
+            AI 市場反轉與結構監控儀表板
+            <span class="block sm:inline text-lg sm:text-2xl font-medium text-slate-400 sm:ml-2">（AI Market Reversal Radar）</span>
+          </h1>
+          <p class="text-sm sm:text-base text-slate-400 max-w-3xl">
+            剝除媒體雜訊，以「現金流 × 庫存 × 信用利差」追蹤華爾街敘事轉折
+          </p>
+        </div>
+
+        <!-- Benchmark Calibration Tag -->
+        <div class="rounded-xl border border-slate-400/15 bg-slate-900/70 px-4 py-2.5 text-xs text-slate-300 shrink-0">
+          <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+            <i data-lucide="crosshair" class="h-3.5 w-3.5 text-sky-400"></i>
+            <span>基準校準標籤</span>
+          </div>
+          <div class="tabular-nums leading-relaxed">
+            2026 Q4 基準參考 — 高收益債利差 <span class="text-emerald-400 font-semibold">3.72% 綠燈</span>｜10 年期美債殖利率 <span class="text-amber-400 font-semibold">4.91% 黃燈</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Executive Signal Dashboard -->
+      <div id="exec-signal-banner" class="glass-card exec-yellow rounded-2xl p-6 sm:p-7 transition-all duration-300">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="text-xs font-semibold uppercase tracking-widest text-slate-400">即時訊號判定引擎</span>
+              <span id="exec-rule-pill" class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-300">
+                自動運算中
+              </span>
+            </div>
+            <div class="flex items-start sm:items-center gap-3.5">
+              <div id="exec-icon-box" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-amber-500/15 text-2xl">
+                🟡
+              </div>
+              <div>
+                <h2 id="exec-headline" class="text-xl sm:text-2xl font-bold tracking-tight text-slate-50">
+                  🟡 多空拉鋸觀望期：等待財報與利率明確表態
+                </h2>
+                <p id="exec-subdesc" class="mt-1 text-sm text-slate-300">
+                  目前尚未達到「綠燈 ≥ 3 且無紅燈」的多頭確認條件，亦未觸發系統性紅燈警報，宜嚴守紀律觀察關鍵財報與美債殖利率方向。
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Signal Counts & Quick Tactical Sync -->
+          <div class="grid grid-cols-3 gap-3 sm:gap-4 shrink-0">
+            <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-center">
+              <div class="text-[11px] font-medium text-emerald-300/90 mb-0.5">🟢 綠燈多頭</div>
+              <div id="count-green" class="tabular-nums text-2xl sm:text-3xl font-bold text-emerald-400">1</div>
+            </div>
+            <div class="rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-center">
+              <div class="text-[11px] font-medium text-amber-300/90 mb-0.5">🟡 黃燈拉鋸</div>
+              <div id="count-yellow" class="tabular-nums text-2xl sm:text-3xl font-bold text-amber-400">4</div>
+            </div>
+            <div class="rounded-xl border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-center">
+              <div class="text-[11px] font-medium text-rose-300/90 mb-0.5">🔴 紅燈警戒</div>
+              <div id="count-red" class="tabular-nums text-2xl sm:text-3xl font-bold text-rose-400">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Decision Rules Reference Strip -->
+        <div class="mt-5 pt-4 border-t border-slate-400/15 grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs text-slate-400">
+          <div class="flex items-center gap-2 rounded-lg bg-slate-900/50 px-3 py-2 border border-slate-400/10">
+            <span class="h-2 w-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span><strong class="text-slate-200">多頭重啟：</strong>綠燈數 ≥ 3 且 無紅燈</span>
+          </div>
+          <div class="flex items-center gap-2 rounded-lg bg-slate-900/50 px-3 py-2 border border-slate-400/10">
+            <span class="h-2 w-2 rounded-full bg-amber-400 shrink-0"></span>
+            <span><strong class="text-slate-200">多空拉鋸：</strong>其餘中間態（等待財報與利率表態）</span>
+          </div>
+          <div class="flex items-center gap-2 rounded-lg bg-slate-900/50 px-3 py-2 border border-slate-400/10">
+            <span class="h-2 w-2 rounded-full bg-rose-400 shrink-0"></span>
+            <span><strong class="text-slate-200">防禦警戒：</strong>紅燈數 ≥ 2 或 指標 5 亮紅燈</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         模組一：5 大硬指標與一手數據直達卡（Interactive Indicators Matrix）
+         ========================================================= -->
+    <section id="module-1" class="scroll-mt-24 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-400">
+            <i data-lucide="activity" class="h-4 w-4"></i>
+            <span>Module 01 · Interactive Indicators Matrix</span>
+          </div>
+          <h2 class="mt-1 text-xl sm:text-2xl font-bold text-slate-50">
+            模組一：5 大硬指標與一手數據直達卡
+          </h2>
+          <p class="mt-1 text-sm text-slate-400">
+            點擊任一指標的三段式燈號，將即時聯動頂部訊號引擎與下方紀律化部位配置，所有筆記自動存入瀏覽器。
+          </p>
+        </div>
+        <div class="text-xs text-slate-400 flex items-center gap-1.5">
+          <i data-lucide="save" class="h-3.5 w-3.5 text-emerald-400"></i>
+          <span>狀態即時自動儲存（localStorage）</span>
+        </div>
+      </div>
+
+      <!-- Cards Grid (Rendered via JS for clean consistency and state binding) -->
+      <div id="indicators-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+    </section>
+
+    <!-- =========================================================
+         模組四：紀律化部位與現金水位決策引擎（Position & Cash Allocator）
+         ========================================================= -->
+    <section id="module-4" class="scroll-mt-24 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400">
+            <i data-lucide="sliders-horizontal" class="h-4 w-4"></i>
+            <span>Module 04 · Position & Cash Allocator</span>
+          </div>
+          <h2 class="mt-1 text-xl sm:text-2xl font-bold text-slate-50">
+            模組四：紀律化部位與現金水位決策引擎
+          </h2>
+          <p class="mt-1 text-sm text-slate-400">
+            依模組一 5 顆燈號嚴格依序判定（L5 → L4 → L1 → L2 → L3），將主觀情緒轉化為機械化加減碼指令。
+          </p>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 sm:p-7 space-y-6">
+        <!-- 5-Stage Tactical Ladder -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5" id="tactical-ladder">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Veto Alert Banner (Shown when Indicator 5 is Red) -->
+        <div id="veto-alert-box" class="hidden rounded-xl border border-rose-500/50 bg-rose-500/15 px-4 py-3.5 flex items-start gap-3">
+          <i data-lucide="alert-octagon" class="h-5 w-5 text-rose-400 shrink-0 mt-0.5"></i>
+          <div>
+            <div class="text-sm font-bold text-rose-300">⚠️ 觸發指標 5 一票否決權（高收益債利差警戒）</div>
+            <p class="text-xs text-rose-200/85 mt-0.5">
+              信用利差急劇惡化（BAMLH0A0HYM2 亮紅燈），系統強制進入 L5 危機風控模式，優先保留 80%–90% 現金防範去槓桿連鎖反應。
+            </p>
+          </div>
+        </div>
+
+        <!-- Active Stage Summary + Interactive Comparison -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <!-- Left: Active Level Specification -->
+          <div class="lg:col-span-5 rounded-xl border border-slate-400/15 bg-slate-900/65 p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">當前作戰等級</span>
+                <span id="pos-level-badge" class="tabular-nums rounded-md px-2.5 py-0.5 text-xs font-bold border">L3 核心持有</span>
+              </div>
+              <h3 id="pos-level-title" class="text-xl font-bold text-slate-50">L3 核心持有（中性均衡）</h3>
+              <p id="pos-level-reason" class="text-xs text-slate-400 leading-relaxed">
+                判定依據：未達 L5/L4 防禦觸發線，亦未滿足 L1/L2 多頭進攻門檻，維持中性核心部位。
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-400/15">
+              <div class="rounded-lg bg-slate-950/60 p-3 border border-slate-400/10">
+                <div class="text-[11px] text-slate-400">目標持股（區間）</div>
+                <div class="mt-1 flex items-baseline gap-1.5">
+                  <span id="pos-target-equity" class="tabular-nums text-2xl font-bold text-slate-50">50%</span>
+                  <span id="pos-equity-range" class="tabular-nums text-xs text-slate-400">(45%–55%)</span>
+                </div>
+              </div>
+              <div class="rounded-lg bg-slate-950/60 p-3 border border-slate-400/10">
+                <div class="text-[11px] text-slate-400">建議現金水位</div>
+                <div class="mt-1 flex items-baseline gap-1.5">
+                  <span id="pos-target-cash" class="tabular-nums text-xl sm:text-2xl font-bold text-emerald-400">45%–55%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Interactive Actual vs Target Allocator -->
+          <div class="lg:col-span-7 rounded-xl border border-slate-400/15 bg-slate-900/65 p-5 flex flex-col justify-between space-y-5">
+            <!-- Input Control -->
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="actual-position-slider" class="text-sm font-semibold text-slate-100">
+                  目前 AI／科技部位實際持股比例（0%–100%）
+                </label>
+                <div class="flex items-center gap-2">
+                  <input
+                    id="actual-position-input"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="50"
+                    class="tabular-nums w-20 rounded-lg border border-slate-400/25 bg-slate-950 px-2.5 py-1.5 text-right text-sm font-bold text-slate-100 focus:border-sky-400 focus:outline-none"
+                  />
+                  <span class="text-sm font-semibold text-slate-400">%</span>
+                  <span class="text-xs text-slate-400 ml-1">現金 <span id="actual-cash-display" class="tabular-nums text-slate-200 font-semibold">50%</span></span>
+                </div>
+              </div>
+              <input
+                id="actual-position-slider"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="50"
+                class="w-full"
+              />
+            </div>
+
+            <!-- Dual-Layer Visual Progress Bar -->
+            <div class="space-y-3 pt-1">
+              <!-- Layer 1: Actual Allocation -->
+              <div>
+                <div class="flex justify-between text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">目前實際持股水位</span>
+                  <span id="bar-actual-label" class="tabular-nums font-bold text-sky-300">50%</span>
+                </div>
+                <div class="h-3.5 w-full rounded-full bg-slate-950 border border-slate-400/15 overflow-hidden relative">
+                  <div id="bar-actual-fill" class="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-400 transition-all duration-300" style="width: 50%"></div>
+                </div>
+              </div>
+
+              <!-- Layer 2: System Suggested Range -->
+              <div>
+                <div class="flex justify-between text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">系統建議紀律區間（目標中軸 <span id="bar-target-mid" class="tabular-nums text-slate-100 font-semibold">50%</span>）</span>
+                  <span id="bar-range-label" class="tabular-nums font-bold text-emerald-300">45% – 55%</span>
+                </div>
+                <div class="h-3.5 w-full rounded-full bg-slate-950 border border-slate-400/15 relative overflow-hidden">
+                  <!-- Suggested Band -->
+                  <div id="bar-suggested-band" class="absolute top-0 bottom-0 bg-emerald-500/35 border-x border-emerald-400/80 transition-all duration-300" style="left: 45%; width: 10%;"></div>
+                  <!-- Target Midpoint Line -->
+                  <div id="bar-suggested-midline" class="absolute top-0 bottom-0 w-0.5 bg-emerald-300 transition-all duration-300" style="left: 50%;"></div>
+                  <!-- Actual Marker Overlay -->
+                  <div id="bar-actual-marker" class="absolute top-0 bottom-0 w-1 bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)] transition-all duration-300" style="left: 50%;"></div>
+                </div>
+                <div class="flex justify-between text-[10px] tabular-nums text-slate-500 mt-1">
+                  <span>0%</span>
+                  <span>25%</span>
+                  <span>50%</span>
+                  <span>75%</span>
+                  <span>100%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Instruction Banner -->
+            <div id="allocator-action-box" class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 flex items-start gap-3 transition-all duration-300">
+              <span id="allocator-action-icon-wrap" class="shrink-0 mt-0.5">
+                <i data-lucide="check-circle-2" class="h-5 w-5 text-emerald-400"></i>
+              </span>
+              <div id="allocator-action-text" class="text-sm font-medium text-emerald-200 leading-relaxed">
+                目前水位符合紀律區間，維持核心持有，多看少動。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Iron Rules Row -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+          <div class="rounded-xl border border-slate-400/15 bg-slate-900/50 p-4 flex items-start gap-3">
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 border border-sky-400/25 text-sky-400">
+              <i data-lucide="clock" class="h-4 w-4"></i>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-slate-100">鐵律一：分批冷卻期</h4>
+              <p class="mt-1 text-xs text-slate-400 leading-relaxed">所有加減碼皆拆成 3 批執行、每批間隔 10 交易日（約 2 週），過濾財報後短期情緒雜訊。</p>
+            </div>
+          </div>
+          <div class="rounded-xl border border-slate-400/15 bg-slate-900/50 p-4 flex items-start gap-3">
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-500/15 border border-rose-400/25 text-rose-400">
+              <i data-lucide="shield-alert" class="h-4 w-4"></i>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-slate-100">鐵律二：指標 5 一票否決權</h4>
+              <p class="mt-1 text-xs text-slate-400 leading-relaxed">只要高收益債利差破 5% 亮紅燈，無論其他基本面說法多樂觀，一律強制切換至 L5 防禦水位。</p>
+            </div>
+          </div>
+          <div class="rounded-xl border border-slate-400/15 bg-slate-900/50 p-4 flex items-start gap-3">
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-emerald-400">
+              <i data-lucide="anchor" class="h-4 w-4"></i>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-slate-100">鐵律三：保留 10%–20% 底倉防踏空</h4>
+              <p class="mt-1 text-xs text-slate-400 leading-relaxed">即便進入極端危機風控模式，仍保留核心底倉部位，避免流動性突然轉向時完全踏空。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         模組五：核心—衛星內部配置與再平衡試算器（Core-Satellite Portfolio Allocator）
+         ========================================================= -->
+    <section id="module-5" class="scroll-mt-24 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-400">
+            <i data-lucide="pie-chart" class="h-4 w-4"></i>
+            <span>Module 05 · Core-Satellite Portfolio Allocator</span>
+          </div>
+          <h2 class="mt-1 text-xl sm:text-2xl font-bold text-slate-50">
+            模組五：核心—衛星內部配置與再平衡試算器
+          </h2>
+          <p class="mt-1 text-sm text-slate-400">
+            自動連動模組四作戰等級（L1–L5），將持股與現金拆解為「寬基科技 × 半導體 Beta × AI 個股 Alpha × 現金短債」精準再平衡金額。
+          </p>
+        </div>
+        <div class="text-xs text-slate-400 flex items-center gap-1.5 shrink-0">
+          <i data-lucide="link" class="h-3.5 w-3.5 text-cyan-400"></i>
+          <span>當前套用權重：<strong id="cs-active-stage-tag" class="tabular-nums text-slate-200">L3 核心持有</strong></span>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 sm:p-7 space-y-6">
+        <!-- 1. Top Settings Bar -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-xl border border-slate-400/15 bg-slate-900/70 p-4">
+          <div class="flex flex-wrap items-center gap-4">
+            <!-- Currency Toggle -->
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-medium text-slate-400">計價幣別</span>
+              <div class="inline-flex rounded-lg border border-slate-400/20 bg-slate-950 p-0.5" role="group" aria-label="計價幣別切換">
+                <button type="button" id="btn-curr-usd" data-currency="USD" class="rounded-md px-2.5 py-1 text-xs font-semibold transition bg-sky-500/25 text-sky-200 border border-sky-400/40">
+                  USD ($)
+                </button>
+                <button type="button" id="btn-curr-twd" data-currency="TWD" class="rounded-md px-2.5 py-1 text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent">
+                  TWD (NT$)
+                </button>
+              </div>
+            </div>
+
+            <div class="hidden sm:block h-6 w-px bg-slate-400/15"></div>
+
+            <!-- Total Capital Display -->
+            <div class="flex flex-wrap items-baseline gap-2.5">
+              <span class="text-xs font-medium text-slate-400">目前投資組合總資金</span>
+              <span id="cs-total-capital" class="tabular-nums text-xl sm:text-2xl font-bold text-slate-50">$100,000</span>
+              <span id="cs-actual-split-badge" class="tabular-nums rounded-md border border-slate-400/20 bg-slate-950/80 px-2 py-0.5 text-[11px] font-medium text-slate-300">
+                實際持股 50.0% / 現金 50.0%
+              </span>
+            </div>
+          </div>
+
+          <!-- Utility Buttons -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="btn-sync-to-m4" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/20 hover:border-sky-300/50">
+              <i data-lucide="arrow-up-circle" class="h-3.5 w-3.5"></i>
+              <span>同步持股%至模組四</span>
+            </button>
+            <button id="btn-align-target" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25 hover:border-emerald-300/60">
+              <i data-lucide="wand-2" class="h-3.5 w-3.5"></i>
+              <span>一鍵對齊目標比例</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Two-Column Main Grid: Left Visualization + Right Rebalance Calculator -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <!-- Left: Chart.js Horizontal Stacked Bar + Target Breakdown -->
+          <div class="lg:col-span-5 rounded-xl border border-slate-400/15 bg-slate-900/60 p-5 flex flex-col justify-between space-y-5">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-100">目標 vs. 實際配置結構圖</h3>
+                <span id="cs-chart-level-pill" class="tabular-nums rounded border border-slate-400/20 bg-slate-950 px-2 py-0.5 text-[11px] font-semibold text-slate-300">L3 基準</span>
+              </div>
+              <p class="text-xs text-slate-400">水平堆疊比較系統目標配置與當前實際部位占比</p>
+            </div>
+
+            <div class="relative w-full h-[180px]">
+              <canvas id="core-satellite-chart" aria-label="核心衛星配置水平堆疊圖"></canvas>
+            </div>
+
+            <!-- 4-Sleeve Target Legend Cards -->
+            <div class="space-y-2 pt-2 border-t border-slate-400/15" id="cs-target-legend">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <!-- Right: Actual Holdings Input & Rebalance Delta Table -->
+          <div class="lg:col-span-7 rounded-xl border border-slate-400/15 bg-slate-900/60 p-5 flex flex-col justify-between space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-100">實際部位輸入與加減碼試算</h3>
+                <p class="text-xs text-slate-400">輸入各部位目前市值，系統即時計算偏離度與建議加減碼金額</p>
+              </div>
+              <span class="text-[11px] text-slate-400">即時存入 localStorage</span>
+            </div>
+
+            <div class="space-y-3" id="cs-rows-container">
+              <!-- 4 Asset Rows Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Bottom Execution Plan Table & L1-L5 Matrix Reference -->
+        <div class="space-y-4 pt-2 border-t border-slate-400/15">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
+              <i data-lucide="table-2" class="h-4 w-4 text-cyan-400"></i>
+              <span>再平衡執行表（分 3 批冷卻執行 · 間隔 2 週）</span>
+            </h3>
+            <span id="cs-rebalance-summary-badge" class="tabular-nums text-xs text-slate-300">
+              總買進：$0 ｜ 總賣出：$0
+            </span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-400/15 bg-slate-950/60">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-slate-400/15 bg-slate-900/80 text-slate-400 uppercase tracking-wider text-[11px]">
+                <tr>
+                  <th class="px-4 py-3 font-semibold">資產層級</th>
+                  <th class="px-4 py-3 font-semibold text-right">目前部位</th>
+                  <th class="px-4 py-3 font-semibold text-right">目標部位</th>
+                  <th class="px-4 py-3 font-semibold text-right">偏離度</th>
+                  <th class="px-4 py-3 font-semibold text-right">總調整差額</th>
+                  <th class="px-4 py-3 font-semibold text-right">分 3 批（每批金額）</th>
+                </tr>
+              </thead>
+              <tbody id="cs-execution-tbody" class="divide-y divide-slate-400/10 tabular-nums">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Compact Collapsible L1-L5 Internal Target Weights Matrix -->
+          <details class="group rounded-xl border border-slate-400/15 bg-slate-900/45 p-4">
+            <summary class="flex cursor-pointer items-center justify-between text-xs font-semibold text-slate-300 hover:text-slate-100 list-none">
+              <span class="flex items-center gap-2">
+                <i data-lucide="grid" class="h-3.5 w-3.5 text-slate-400"></i>
+                檢視 L1–L5 各作戰等級內部目標權重表（總和 100%）
+              </span>
+              <span class="text-[11px] text-slate-400 group-open:hidden">展開對照表</span>
+              <span class="text-[11px] text-slate-400 hidden group-open:inline">收合對照表</span>
+            </summary>
+            <div class="mt-3 overflow-x-auto rounded-lg border border-slate-400/15 bg-slate-950/60">
+              <table class="w-full text-left text-xs tabular-nums">
+                <thead class="border-b border-slate-400/15 bg-slate-900/70 text-[11px] text-slate-400">
+                  <tr>
+                    <th class="px-3 py-2.5">作戰等級</th>
+                    <th class="px-3 py-2.5 text-right">持股 / 現金</th>
+                    <th class="px-3 py-2.5 text-right">寬基 (QQQ)</th>
+                    <th class="px-3 py-2.5 text-right">半導體 (SMH)</th>
+                    <th class="px-3 py-2.5 text-right">單一 AI 個股</th>
+                    <th class="px-3 py-2.5 text-right">現金 / 短債 (SGOV)</th>
+                  </tr>
+                </thead>
+                <tbody id="cs-matrix-tbody" class="divide-y divide-slate-400/10">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         模組六：穿透曝險與半導體產業集中度試算器（Look-Through Exposure & Sector Radar）
+         ========================================================= -->
+    <section id="module-6" class="scroll-mt-24 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-400">
+            <i data-lucide="scan-search" class="h-4 w-4"></i>
+            <span>Module 06 · Look-Through Exposure & Sector Radar</span>
+          </div>
+          <h2 class="mt-1 text-xl sm:text-2xl font-bold text-slate-50">
+            模組六：穿透曝險與半導體產業集中度試算器
+          </h2>
+          <p class="mt-1 text-sm text-slate-400">
+            穿透 QQQ 與 SMH 成分股重疊部位，即時透視單一公司真實集中度與半導體產業佔比風險。
+          </p>
+        </div>
+        <div class="text-xs text-slate-400 flex items-center gap-1.5 shrink-0">
+          <i data-lucide="database" class="h-3.5 w-3.5 text-rose-400"></i>
+          <span>即時繼承模組五部位與模組四等級</span>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 sm:p-7 space-y-6">
+        <!-- Inherited Metrics & Reconciliation Bar -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-xl border border-slate-400/15 bg-slate-900/70 p-4">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+            <span class="text-slate-400">繼承基準：</span>
+            <span>總資金 <strong id="lt-inherit-total" class="tabular-nums text-slate-100">$100,000</strong></span>
+            <span class="text-slate-600">|</span>
+            <span>QQQ <strong id="lt-inherit-qqq" class="tabular-nums text-sky-300">25.0%</strong></span>
+            <span class="text-slate-600">|</span>
+            <span>SMH <strong id="lt-inherit-smh" class="tabular-nums text-teal-300">15.0%</strong></span>
+            <span class="text-slate-600">|</span>
+            <span>純股票 <strong id="lt-inherit-equity" class="tabular-nums text-emerald-300">50.0%</strong></span>
+            <span class="text-slate-600">|</span>
+            <span>等級 <strong id="lt-inherit-stage" class="tabular-nums text-amber-300">L3</strong></span>
+          </div>
+
+          <!-- Reconciliation Status & Sync Button -->
+          <div id="lt-reconcile-bar" class="flex flex-wrap items-center gap-2.5">
+            <span id="lt-reconcile-msg" class="tabular-nums inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300">
+              <i data-lucide="check-circle-2" class="h-3.5 w-3.5"></i>
+              <span>個股合計 $10,000 與模組五「單一 AI 個股」一致</span>
+            </span>
+            <button id="btn-lt-sync-m5" type="button" class="hidden inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25">
+              <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+              <span>一鍵同步金額至模組五</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Zone 1: Semiconductor Concentration Gauge Cards (2 Side-by-Side) -->
+        <div class="space-y-3">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Card A: Semiconductor % of Pure Equity -->
+            <div id="lt-card-a" class="rounded-xl border border-amber-500/35 bg-slate-900/65 p-5 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">卡片 A · 核心警戒指標</span>
+                  <h3 class="text-base font-bold text-slate-100 mt-0.5">半導體佔純股票部位</h3>
+                </div>
+                <span id="lt-card-a-badge" class="tabular-nums rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300">
+                  🟡 警戒區間
+                </span>
+              </div>
+
+              <div class="flex items-baseline justify-between gap-2">
+                <div id="lt-semi-equity-pct" class="tabular-nums text-3xl sm:text-4xl font-bold text-amber-400">55.0%</div>
+                <div class="text-xs text-slate-400 tabular-nums">安全 &lt;50% ｜ 警戒 50%–60% ｜ 超標 &gt;60%</div>
+              </div>
+
+              <!-- Progress Bar with 50% and 60% Ticks -->
+              <div class="space-y-1.5">
+                <div class="relative h-4 w-full rounded-full bg-slate-950 border border-slate-400/15 overflow-hidden">
+                  <div id="lt-card-a-bar" class="h-full rounded-full bg-amber-500 transition-all duration-300" style="width: 55%;"></div>
+                  <!-- 50% marker -->
+                  <div class="absolute top-0 bottom-0 w-0.5 bg-slate-200/80" style="left: 50%;" title="50% 警戒線"></div>
+                  <!-- 60% marker -->
+                  <div class="absolute top-0 bottom-0 w-0.5 bg-rose-400" style="left: 60%;" title="60% 超標紅線"></div>
+                </div>
+                <div class="relative h-4 text-[10px] tabular-nums text-slate-400">
+                  <span class="absolute left-0">0%</span>
+                  <span class="absolute -translate-x-1/2 text-amber-300 font-semibold" style="left: 50%;">50%</span>
+                  <span class="absolute -translate-x-1/2 text-rose-400 font-semibold" style="left: 60%;">60%</span>
+                  <span class="absolute right-0">100%</span>
+                </div>
+              </div>
+
+              <p id="lt-card-a-advice" class="text-xs text-amber-200/90 leading-relaxed rounded-lg bg-slate-950/60 border border-slate-400/10 px-3 py-2">
+                處於 50%–60% 警戒區間：建議停止加碼半導體，新增資金應轉向非半導體 AI 巨頭或應用軟體。
+              </p>
+            </div>
+
+            <!-- Card B: Semiconductor % of Total Capital (Dynamic by Level) -->
+            <div id="lt-card-b" class="rounded-xl border border-emerald-500/35 bg-slate-900/65 p-5 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">卡片 B · 依作戰等級動態判定</span>
+                  <h3 class="text-base font-bold text-slate-100 mt-0.5">半導體佔總資金比重</h3>
+                </div>
+                <span id="lt-card-b-badge" class="tabular-nums rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">
+                  🟢 安全區間
+                </span>
+              </div>
+
+              <div class="flex items-baseline justify-between gap-2">
+                <div id="lt-semi-total-pct" class="tabular-nums text-3xl sm:text-4xl font-bold text-emerald-400">27.5%</div>
+                <div id="lt-card-b-rules" class="text-xs text-slate-400 tabular-nums">L3 標準：&lt;30% 🟢｜30%–35% 🟡｜&gt;35% 🔴</div>
+              </div>
+
+              <!-- Progress Bar with Dynamic Threshold Ticks -->
+              <div class="space-y-1.5">
+                <div class="relative h-4 w-full rounded-full bg-slate-950 border border-slate-400/15 overflow-hidden">
+                  <div id="lt-card-b-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 27.5%;"></div>
+                  <div id="lt-card-b-warn-tick" class="absolute top-0 bottom-0 w-0.5 bg-amber-300/90" style="left: 30%;"></div>
+                  <div id="lt-card-b-red-tick" class="absolute top-0 bottom-0 w-0.5 bg-rose-400" style="left: 35%;"></div>
+                </div>
+                <div class="relative h-4 text-[10px] tabular-nums text-slate-400">
+                  <span class="absolute left-0">0%</span>
+                  <span id="lt-card-b-warn-lbl" class="absolute -translate-x-1/2 text-amber-300 font-semibold" style="left: 30%;">30%</span>
+                  <span id="lt-card-b-red-lbl" class="absolute -translate-x-1/2 text-rose-400 font-semibold" style="left: 35%;">35%</span>
+                  <span class="absolute right-0">100%</span>
+                </div>
+              </div>
+
+              <p id="lt-card-b-advice" class="text-xs text-slate-300 leading-relaxed rounded-lg bg-slate-950/60 border border-slate-400/10 px-3 py-2">
+                目前總資金半導體曝險處於當前作戰等級的安全上限內。
+              </p>
+            </div>
+          </div>
+
+          <!-- Breakdown Micro-line -->
+          <div class="rounded-xl border border-slate-400/15 bg-slate-950/50 px-4 py-2.5 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2 tabular-nums">
+            <span class="font-semibold text-slate-400">半導體曝險拆解明細（佔總資金）：</span>
+            <div id="lt-semi-breakdown" class="flex flex-wrap items-center gap-3">
+              <span>SMH 直接貢獻：<strong class="text-teal-300">15.0%</strong></span>
+              <span class="text-slate-600">+</span>
+              <span>QQQ 隱藏半導體：<strong class="text-sky-300">6.5%</strong></span>
+              <span class="text-slate-600">+</span>
+              <span>半導體直接個股：<strong class="text-amber-300">6.0%</strong></span>
+              <span class="text-slate-600">=</span>
+              <span>總計：<strong class="text-slate-100">27.5%</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zone 2: Single-Company Look-Through Exposure Table + Controls -->
+        <div class="space-y-4 pt-2 border-t border-slate-400/15">
+          <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-100">單一公司穿透曝險試算表</h3>
+              <p class="text-xs text-slate-400 mt-0.5">
+                穿透公式：直接持股占比 ＋ (QQQ 占比 × 公司在 QQQ 權重) ＋ (SMH 占比 × 公司在 SMH 權重)
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-start gap-2.5">
+              <button id="btn-lt-add-stock" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25">
+                <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+                <span>＋ 新增自訂個股</span>
+              </button>
+
+              <!-- Collapsible Quarterly ETF Weight Settings -->
+              <details class="rounded-lg border border-slate-400/20 bg-slate-900/80 px-3 py-1.5 text-xs">
+                <summary class="cursor-pointer font-semibold text-slate-300 hover:text-slate-100 flex items-center gap-1.5 list-none">
+                  <i data-lucide="settings-2" class="h-3.5 w-3.5 text-sky-400"></i>
+                  <span>每季 ETF 權重設定</span>
+                </summary>
+                <div class="mt-3 pt-3 border-t border-slate-400/15 space-y-3 min-w-[270px]">
+                  <div class="flex items-center justify-between gap-2">
+                    <label for="lt-qqq-semi-weight" class="text-xs text-slate-300">QQQ 內部半導體總權重 (%)</label>
+                    <input
+                      id="lt-qqq-semi-weight"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.1"
+                      value="26"
+                      class="tabular-nums w-20 rounded-md border border-slate-400/25 bg-slate-950 px-2 py-1 text-right text-xs font-bold text-slate-100 focus:border-sky-400 focus:outline-none"
+                    />
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <a href="https://www.invesco.com/us/financial-products/etfs/holdings?audienceType=Investor&ticker=QQQ" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-md border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/20 transition">
+                      <i data-lucide="external-link" class="h-3 w-3"></i>
+                      <span>Invesco QQQ 成分股</span>
+                    </a>
+                    <a href="https://www.vaneck.com/us/en/investments/semiconductor-etf-smh/holdings/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-md border border-teal-400/30 bg-teal-500/10 px-2.5 py-1 text-[11px] font-semibold text-teal-300 hover:bg-teal-500/20 transition">
+                      <i data-lucide="external-link" class="h-3 w-3"></i>
+                      <span>VanEck SMH 成分股</span>
+                    </a>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <!-- Interactive Look-Through Table -->
+          <div class="overflow-x-auto rounded-xl border border-slate-400/15 bg-slate-950/60">
+            <table class="w-full text-left text-xs min-w-[780px]">
+              <thead class="border-b border-slate-400/15 bg-slate-900/85 text-[11px] uppercase tracking-wider text-slate-400">
+                <tr>
+                  <th class="px-3.5 py-3 font-semibold">標的名稱／代號</th>
+                  <th class="px-3 py-3 font-semibold text-center">半導體產業</th>
+                  <th class="px-3 py-3 font-semibold text-right">直接持股金額</th>
+                  <th class="px-3 py-3 font-semibold text-right">QQQ 內權重 (%)</th>
+                  <th class="px-3 py-3 font-semibold text-right">SMH 內權重 (%)</th>
+                  <th class="px-3 py-3 font-semibold text-right">穿透後總曝險 %</th>
+                  <th class="px-3 py-3 font-semibold text-center w-14">刪除</th>
+                </tr>
+              </thead>
+              <tbody id="lt-table-tbody" class="divide-y divide-slate-400/10 tabular-nums">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Stacked Horizontal Bar Chart with 12% Red Reference Line -->
+          <div class="rounded-xl border border-slate-400/15 bg-slate-900/60 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-bold text-slate-100">單一公司穿透曝險拆解圖（直接持股 × QQQ × SMH）</h4>
+                <p class="text-xs text-slate-400">紅色虛線為 12% 單一公司集中度超標警戒線</p>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-amber-500"></span>直接持股</span>
+                <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-sky-400"></span>透過 QQQ</span>
+                <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-teal-400"></span>透過 SMH</span>
+                <span class="inline-flex items-center gap-1 text-rose-400 font-semibold">— 12% 警戒線</span>
+              </div>
+            </div>
+            <div id="lt-chart-wrap" class="relative w-full h-[240px]">
+              <canvas id="look-through-chart" aria-label="單一公司穿透曝險水平堆疊圖"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         模組二：三大預測劇本路徑與紅隊盲點矩陣（Scenarios & Red-Team View）
+         ========================================================= -->
+    <section id="module-2" class="scroll-mt-24 space-y-8">
+      <div>
+        <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-400">
+          <i data-lucide="git-branch" class="h-4 w-4"></i>
+          <span>Module 02 · Scenarios & Red-Team View</span>
+        </div>
+        <h2 class="mt-1 text-xl sm:text-2xl font-bold text-slate-50">
+          模組二：三大預測劇本路徑與紅隊盲點矩陣
+        </h2>
+        <p class="mt-1 text-sm text-slate-400">
+          微調主觀情境權重並檢視圖表分佈，同時以紅隊思維對照市場共識背後的隱藏風險與結構性機會。
+        </p>
+      </div>
+
+      <!-- Upper Zone: Scenarios Doughnut + Expandable Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Chart.js Doughnut + Sliders -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-6 space-y-6">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-100">劇本機率分佈</h3>
+            <div class="flex items-center gap-2">
+              <span id="scenario-sum-badge" class="tabular-nums rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
+                總和：100%
+              </span>
+              <button id="btn-normalize-scenarios" type="button" class="hidden rounded-md border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-300 hover:bg-amber-500/25 transition">
+                校正至 100%
+              </button>
+            </div>
+          </div>
+
+          <div class="relative mx-auto max-w-[260px] h-[240px] flex items-center justify-center">
+            <canvas id="scenarios-chart" aria-label="三大劇本機率圓餅圖"></canvas>
+            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span class="text-[11px] uppercase tracking-wider text-slate-400">主導劇本</span>
+              <span id="dominant-scenario-label" class="text-base font-bold text-emerald-400 mt-0.5">劇本 A</span>
+              <span id="dominant-scenario-pct" class="tabular-nums text-xl font-bold text-slate-100">50%</span>
+            </div>
+          </div>
+
+          <!-- Probability Sliders -->
+          <div class="space-y-4 pt-2 border-t border-slate-400/15">
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="flex items-center gap-1.5 font-medium text-slate-200">
+                  <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+                  劇本 A（資本紀律與應用變現）
+                </span>
+                <span id="val-scenario-a" class="tabular-nums font-bold text-emerald-400">50%</span>
+              </div>
+              <input id="slider-scenario-a" type="range" min="0" max="100" step="1" value="50" class="w-full" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="flex items-center gap-1.5 font-medium text-slate-200">
+                  <span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+                  劇本 B（總經流動性救市）
+                </span>
+                <span id="val-scenario-b" class="tabular-nums font-bold text-amber-400">30%</span>
+              </div>
+              <input id="slider-scenario-b" type="range" min="0" max="100" step="1" value="30" class="w-full" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="flex items-center gap-1.5 font-medium text-slate-200">
+                  <span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>
+                  劇本 C（估值深度去槓桿）
+                </span>
+                <span id="val-scenario-c" class="tabular-nums font-bold text-rose-400">20%</span>
+              </div>
+              <input id="slider-scenario-c" type="range" min="0" max="100" step="1" value="20" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Expandable Scenario Cards -->
+        <div class="lg:col-span-7 space-y-4" id="scenario-cards-container">
+          <!-- Scenario A -->
+          <div class="glass-card rounded-2xl overflow-hidden border-l-4 border-l-emerald-500">
+            <button type="button" class="scenario-toggle w-full p-5 text-left flex items-start justify-between gap-4 hover:bg-slate-800/35 transition" data-scenario="a" aria-expanded="true">
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="tabular-nums rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-xs font-bold text-emerald-300" id="card-badge-a">50%</span>
+                  <span class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-emerald-400">最健康路徑</span>
+                </div>
+                <h4 class="text-base sm:text-lg font-bold text-slate-100">劇本 A：敘事切換為「資本紀律與應用變現」</h4>
+              </div>
+              <i data-lucide="chevron-down" class="h-5 w-5 text-slate-400 shrink-0 transition-transform duration-200 rotate-180"></i>
+            </button>
+            <div class="scenario-body px-5 pb-5 pt-1 text-sm text-slate-300 space-y-2.5 border-t border-slate-400/10">
+              <p class="leading-relaxed">
+                華爾街將縮減過剩基建與電力訂單包裝為「資本紀律」，焦點從訓練轉向推論與 AI Agent。
+              </p>
+              <div class="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-3.5 py-2.5 text-xs text-emerald-200">
+                <strong class="text-emerald-300">成立條件：</strong>科技巨頭證明 AI 軟體或廣告淨利增速追上 CapEx。
+              </div>
+            </div>
+          </div>
+
+          <!-- Scenario B -->
+          <div class="glass-card rounded-2xl overflow-hidden border-l-4 border-l-amber-500">
+            <button type="button" class="scenario-toggle w-full p-5 text-left flex items-start justify-between gap-4 hover:bg-slate-800/35 transition" data-scenario="b" aria-expanded="true">
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="tabular-nums rounded-md bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-xs font-bold text-amber-300" id="card-badge-b">30%</span>
+                  <span class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-amber-400">最粗暴路徑</span>
+                </div>
+                <h4 class="text-base sm:text-lg font-bold text-slate-100">劇本 B：總經流動性救市（Fed 轉鴿 ＋ TINA）</h4>
+              </div>
+              <i data-lucide="chevron-down" class="h-5 w-5 text-slate-400 shrink-0 transition-transform duration-200 rotate-180"></i>
+            </button>
+            <div class="scenario-body px-5 pb-5 pt-1 text-sm text-slate-300 space-y-2.5 border-t border-slate-400/10">
+              <p class="leading-relaxed">
+                就業或通膨現裂痕迫使 Fed 明確轉鴿，資金在美元資產荒下重回手握現金流的 AI 巨頭修復估值。
+              </p>
+              <div class="rounded-lg bg-amber-500/10 border border-amber-500/20 px-3.5 py-2.5 text-xs text-amber-200">
+                <strong class="text-amber-300">成立條件：</strong>美債殖利率顯著回落且經濟軟著陸。
+              </div>
+            </div>
+          </div>
+
+          <!-- Scenario C -->
+          <div class="glass-card rounded-2xl overflow-hidden border-l-4 border-l-rose-500">
+            <button type="button" class="scenario-toggle w-full p-5 text-left flex items-start justify-between gap-4 hover:bg-slate-800/35 transition" data-scenario="c" aria-expanded="true">
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="tabular-nums rounded-md bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 text-xs font-bold text-rose-300" id="card-badge-c">20%</span>
+                  <span class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-rose-400">尾部風險</span>
+                </div>
+                <h4 class="text-base sm:text-lg font-bold text-slate-100">劇本 C：估值深度去槓桿（2000 年光纖泡沫式中場休息）</h4>
+              </div>
+              <i data-lucide="chevron-down" class="h-5 w-5 text-slate-400 shrink-0 transition-transform duration-200 rotate-180"></i>
+            </button>
+            <div class="scenario-body px-5 pb-5 pt-1 text-sm text-slate-300 space-y-2.5 border-t border-slate-400/10">
+              <p class="leading-relaxed">
+                透支未來 5 年硬體需求，高槓桿 Neocloud 違約或遭併購，市場歷經 12–18 個月產能消化期。
+              </p>
+              <div class="rounded-lg bg-rose-500/10 border border-rose-500/20 px-3.5 py-2.5 text-xs text-rose-200">
+                <strong class="text-rose-300">風險特徵：</strong>高收益債利差擴張、算力租賃現金流斷裂與硬體鏈下修潮。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lower Zone: Red-Team Blind Spots (Hidden Risks vs Hidden Opportunities) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 3 Hidden Risks -->
+        <div class="glass-card rounded-2xl p-6 space-y-4 border-t-2 border-t-rose-500/70">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400">
+                <i data-lucide="flame" class="h-5 w-5"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-100">紅隊視角：3 大隱藏風險</h3>
+                <p class="text-xs text-slate-400">市場共識常低估的二階負面連鎖效應</p>
+              </div>
+            </div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-rose-400">Blind Risks</span>
+          </div>
+
+          <div class="space-y-3">
+            <div class="rounded-xl border border-rose-500/15 bg-slate-900/60 p-4">
+              <div class="flex items-center gap-2 text-sm font-bold text-rose-300">
+                <span class="tabular-nums text-xs rounded bg-rose-500/20 px-1.5 py-0.5">01</span>
+                <span>折舊懸崖（Depreciation Cliff）</span>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-300 leading-relaxed">
+                數千億美元 GPU 進入密集攤提期，即使資本支出不再增加，折舊費用仍直接侵蝕未來數季 EPS。
+              </p>
+            </div>
+            <div class="rounded-xl border border-rose-500/15 bg-slate-900/60 p-4">
+              <div class="flex items-center gap-2 text-sm font-bold text-rose-300">
+                <span class="tabular-nums text-xs rounded bg-rose-500/20 px-1.5 py-0.5">02</span>
+                <span>電力成為政治籌碼</span>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-300 leading-relaxed">
+                資料中心搶民電、推升民生電價，引發地方議會與選民抗議，導致併網與環評審批卡關。
+              </p>
+            </div>
+            <div class="rounded-xl border border-rose-500/15 bg-slate-900/60 p-4">
+              <div class="flex items-center gap-2 text-sm font-bold text-rose-300">
+                <span class="tabular-nums text-xs rounded bg-rose-500/20 px-1.5 py-0.5">03</span>
+                <span>私募信貸連鎖反應</span>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-300 leading-relaxed">
+                非銀行體系高息融資（GPU 抵押貸）一旦爆發專案違約，恐引發跨機構的信用緊縮外溢。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Hidden Opportunities -->
+        <div class="glass-card rounded-2xl p-6 space-y-4 border-t-2 border-t-emerald-500/70">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+                <i data-lucide="sparkles" class="h-5 w-5"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-100">紅隊視角：3 大隱藏機會</h3>
+                <p class="text-xs text-slate-400">估值修正與產業洗牌後浮現的長線紅利</p>
+              </div>
+            </div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Asymmetric Alpha</span>
+          </div>
+
+          <div class="space-y-3">
+            <div class="rounded-xl border border-emerald-500/15 bg-slate-900/60 p-4">
+              <div class="flex items-center gap-2 text-sm font-bold text-emerald-300">
+                <span class="tabular-nums text-xs rounded bg-emerald-500/20 px-1.5 py-0.5">01</span>
+                <span>算力降價後的應用層紅利</span>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-300 leading-relaxed">
+                推論成本曲線急降，醫療、金融、物流、工業軟體靠廉價算力大幅降本增效，毛利結構改善。
+              </p>
+            </div>
+            <div class="rounded-xl border border-emerald-500/15 bg-slate-900/60 p-4">
+              <div class="flex items-center gap-2 text-sm font-bold text-emerald-300">
+                <span class="tabular-nums text-xs rounded bg-emerald-500/20 px-1.5 py-0.5">02</span>
+                <span>電網升級與表後儲能剛需</span>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-300 leading-relaxed">
+                美國老舊電網更新為 10 年級物理缺口，變壓器與表後儲能屬於長期基礎建設，不隨單一公司砍單消失。
+              </p>
+            </div>
+            <div class="rounded-xl border border-emerald-500/15 bg-slate-900/60 p-4">
+              <div class="flex items-center gap-2 text-sm font-bold text-emerald-300">
+                <span class="tabular-nums text-xs rounded bg-emerald-500/20 px-1.5 py-0.5">03</span>
+                <span>籌碼清洗後的龍頭定價權</span>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-300 leading-relaxed">
+                洗掉借錢炒作的假買家與高槓桿新創，手握充沛自由現金流的巨頭趁低收購優質設施與頂尖人才。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         模組三：每季財報檢核清單與紀錄匯出（Quarterly Checklist）
+         ========================================================= -->
+    <section id="module-3" class="scroll-mt-24 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-400">
+            <i data-lucide="clipboard-check" class="h-4 w-4"></i>
+            <span>Module 03 · Quarterly Checklist & Export</span>
+          </div>
+          <h2 class="mt-1 text-xl sm:text-2xl font-bold text-slate-50">
+            模組三：每季財報檢核清單與紀錄匯出
+          </h2>
+          <p class="mt-1 text-sm text-slate-400">
+            建立可複現的季度覆盤流程，一鍵匯出含模組四部位決策與實測筆記的完整 Markdown 報告。
+          </p>
+        </div>
+
+        <!-- Quarter Input -->
+        <div class="flex items-center gap-2.5 rounded-xl border border-slate-400/20 bg-slate-900/80 px-3.5 py-2 shrink-0">
+          <label for="quarter-label-input" class="text-xs font-medium text-slate-400">當前檢核季度</label>
+          <input
+            id="quarter-label-input"
+            type="text"
+            value="2026 Q4"
+            placeholder="例如：2026 Q4"
+            class="tabular-nums w-28 rounded-lg border border-slate-400/25 bg-slate-950 px-2.5 py-1 text-sm font-semibold text-slate-100 focus:border-emerald-400 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 sm:p-7 space-y-6">
+        <!-- Progress Header -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between text-sm">
+            <span class="font-semibold text-slate-200">本季檢核進度</span>
+            <span id="checklist-progress-text" class="tabular-nums font-bold text-emerald-400">0 / 5 已完成 (0%)</span>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-slate-950 border border-slate-400/15 overflow-hidden">
+            <div id="checklist-progress-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- 3 Categories of Checklist Items -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5" id="checklist-container">
+          <!-- Category 1 -->
+          <div class="rounded-xl border border-slate-400/15 bg-slate-900/55 p-5 space-y-3.5 lg:col-span-1">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
+              <i data-lucide="cpu" class="h-4 w-4"></i>
+              <span>算力投資與變現（3 項）</span>
+            </div>
+            <div class="space-y-2.5" id="checklist-cat-1"></div>
+          </div>
+
+          <!-- Category 2 -->
+          <div class="rounded-xl border border-slate-400/15 bg-slate-900/55 p-5 space-y-3.5">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
+              <i data-lucide="layers" class="h-4 w-4"></i>
+              <span>硬體供應鏈體質（1 項）</span>
+            </div>
+            <div class="space-y-2.5" id="checklist-cat-2"></div>
+          </div>
+
+          <!-- Category 3 -->
+          <div class="rounded-xl border border-slate-400/15 bg-slate-900/55 p-5 space-y-3.5">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-400">
+              <i data-lucide="landmark" class="h-4 w-4"></i>
+              <span>總經與信用防線（1 項）</span>
+            </div>
+            <div class="space-y-2.5" id="checklist-cat-3"></div>
+          </div>
+        </div>
+
+        <!-- 3 Pitfall Avoidance Principles -->
+        <div class="rounded-xl border border-amber-500/25 bg-amber-500/5 p-5">
+          <div class="flex items-center gap-2 text-sm font-bold text-amber-300 mb-3">
+            <i data-lucide="alert-triangle" class="h-4 w-4"></i>
+            <span>避雷 3 原則提示區（分析紀律）</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-300">
+            <div class="rounded-lg bg-slate-900/70 border border-slate-400/10 p-3">
+              <span class="font-bold text-amber-300">原則 1｜看單季斜率</span>
+              <p class="mt-1 text-slate-400 leading-relaxed">一定要切 <code class="text-slate-200 bg-slate-800 px-1 rounded">Quarterly</code> 拉近 4–6 季看邊際斜率變化，勿被年度累計數字鈍化。</p>
+            </div>
+            <div class="rounded-lg bg-slate-900/70 border border-slate-400/10 p-3">
+              <span class="font-bold text-amber-300">原則 2｜存貨跟自己比</span>
+              <p class="mt-1 text-slate-400 leading-relaxed">存貨週轉天數（DIO）只跟該公司自身過去 3–5 年歷史區間比，勿跨商業模式混比。</p>
+            </div>
+            <div class="rounded-lg bg-slate-900/70 border border-slate-400/10 p-3">
+              <span class="font-bold text-amber-300">原則 3｜必看 Q&A 環節</span>
+              <p class="mt-1 text-slate-400 leading-relaxed">財報電話會議的預錄致詞多半報喜不報憂，真實訊號藏在後半段機構分析師 Q&A 攻防。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Export Buttons Bar -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-3 border-t border-slate-400/15">
+          <div class="text-xs text-slate-400">
+            匯出內容將自動整合：季度標籤、總結訊號、模組四作戰等級與建議加減碼、5 大指標實測筆記、劇本機率與檢核清單，適合直接貼入 Notion 歸檔。
+          </div>
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <button id="btn-copy-md" type="button" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-400/25 bg-slate-800/80 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-slate-700/80 hover:border-slate-300/40">
+              <i data-lucide="copy" class="h-4 w-4 text-sky-400"></i>
+              <span>複製報告（Markdown）</span>
+            </button>
+            <button id="btn-download-md" type="button" class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400">
+              <i data-lucide="file-down" class="h-4 w-4"></i>
+              <span>下載本季檢核報告 (.md)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-400/15 bg-slate-950/60 py-6 mt-12">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div>AI 市場反轉與結構監控儀表板（AI Market Reversal Radar）· 單頁零依賴架構</div>
+      <div>資料僅儲存於您的瀏覽器 localStorage，不經由任何第三方伺服器。僅供研究紀律輔助，非投資建議。</div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-6 right-6 z-50 translate-y-4 opacity-0 transition-all duration-300">
+    <div class="flex items-center gap-2.5 rounded-xl border border-emerald-500/40 bg-slate-900/95 px-4 py-3 text-sm font-medium text-slate-100 shadow-2xl backdrop-blur-md">
+      <i data-lucide="check-circle-2" class="h-4 w-4 text-emerald-400"></i>
+      <span id="toast-message">已完成</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       Application Logic (Zero-Dependency Vanilla JS)
+       ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'ai_market_radar_state_v2';
+
+      // Core Indicator Metadata (Immutable Definitions)
+      const INDICATORS_META = [
+        {
+          id: 1,
+          code: 'IND-01',
+          title: '雲端巨頭資本支出 vs. 自由現金流',
+          targets: ['MSFT', 'GOOGL', 'META', 'AMZN'],
+          criteria: {
+            green: '資本支出增速放緩至健康區間、自由現金流回升，股價獎勵「資本紀律」。',
+            yellow: '資本支出暴增壓縮現金流，財報後利多不漲或劇烈震盪。',
+            red: '被迫大幅砍單且核心雲端營收失速，引發硬體鏈下修。'
+          },
+          links: [
+            { label: '前往 StockAnalysis 查財報', url: 'https://stockanalysis.com/' }
+          ],
+          guide: '路徑：Financials → Cash Flow → 切 Quarterly，比對 Capital Expenditures 與 Free Cash Flow 近 4 季趨勢。',
+          placeholderVal: '例：MSFT CapEx +38% YoY / FCF 持平',
+          defaultSignal: 'yellow',
+          defaultValue: '',
+          defaultNote: ''
+        },
+        {
+          id: 2,
+          code: 'IND-02',
+          title: '公有雲 AI 營收貢獻度',
+          targets: ['Azure', 'AWS', 'GCP'],
+          criteria: {
+            green: 'AI 貢獻成長百分點連續兩季擴大，推論（Inference）真實需求接棒。',
+            yellow: 'AI 貢獻占比持平；法說會只強調詢問度高，避談具體變現。',
+            red: '雲端增速放緩，AI 貢獻度季減或明顯低於預期。'
+          },
+          links: [
+            { label: '前往 ROIC.ai 查法說逐字稿', url: 'https://roic.ai/' }
+          ],
+          guide: '路徑：Earnings Call 逐字稿，特別看 Q&A 環節，Ctrl+F 搜 AI、points of growth、inference、RPO。',
+          placeholderVal: '例：Azure AI 貢獻 12 pts (+2 pts QoQ)',
+          defaultSignal: 'yellow',
+          defaultValue: '',
+          defaultNote: ''
+        },
+        {
+          id: 3,
+          code: 'IND-03',
+          title: '硬體鏈存貨天數與毛利率',
+          targets: ['NVDA', 'MU', 'TSM', 'ODM 廠'],
+          criteria: {
+            green: '存貨週轉天數（DIO）低檔或下降，毛利率止跌回穩，電力與交付瓶頸緩解。',
+            yellow: '營收創高但存貨天數悄悄攀升、毛利率連 1–2 季微滑。',
+            red: '存貨天數急劇拉長、毛利率破財測下緣或認列跌價損失。'
+          },
+          links: [
+            { label: '前往 StockAnalysis 查 DIO 與毛利', url: 'https://stockanalysis.com/' }
+          ],
+          guide: '路徑：Income Statement 看 Gross Margin；Ratios 看 Days Inventory Outstanding (DIO)，與公司自身歷史比較。',
+          placeholderVal: '例：NVDA GM 73.5% / DIO 86 天',
+          defaultSignal: 'yellow',
+          defaultValue: '',
+          defaultNote: ''
+        },
+        {
+          id: 4,
+          code: 'IND-04',
+          title: '企業軟體 ARPU 與淨留存率',
+          targets: ['CRM', 'NOW', 'Adobe', 'Copilot'],
+          criteria: {
+            green: '企業付費加購 AI 功能，帶動單客營收（ARPU）或淨留存率（NDR）實質跳升。',
+            yellow: '免費試用多但付費轉換率低，營收仍依賴舊產品。',
+            red: '企業 IT 預算遭排擠，訂閱座位縮減，NDR 探底或跌破 100%。'
+          },
+          links: [
+            { label: '前往 SEC EDGAR 查 8-K 新聞稿', url: 'https://www.sec.gov/edgar/searchedgar/companysearch' }
+          ],
+          guide: '路徑：查最新 8-K 財報新聞稿或逐字稿，Ctrl+F 搜 Net Retention、NDR、ARPU、cRPO、seat。',
+          placeholderVal: '例：NOW cRPO +22% / NDR 持穩',
+          defaultSignal: 'yellow',
+          defaultValue: '',
+          defaultNote: ''
+        },
+        {
+          id: 5,
+          code: 'IND-05',
+          title: '高收益債利差與 10 年期美債殖利率',
+          targets: ['FRED BAMLH0A0HYM2', 'DGS10'],
+          criteria: {
+            green: '高收益債利差低於 3.5%–4% 且美債殖利率溫和回落，無系統性違約潮。',
+            yellow: '美債殖利率高於 4.5%，高資金成本壓抑估值，盤勢區間震盪。',
+            red: '高收益債利差飆破 5%，新創算力廠或私募信貸爆發違約連鎖反應。'
+          },
+          links: [
+            { label: '高收益債利差 (FRED)', url: 'https://fred.stlouisfed.org/series/BAMLH0A0HYM2' },
+            { label: '10 年期美債殖利率 (FRED)', url: 'https://fred.stlouisfed.org/series/DGS10' }
+          ],
+          guide: '核對最新收盤利差是否突破 4.5%–5.0% 警戒線，以及 10Y 美債是否高於 4.5% 壓抑估值（本指標亮紅燈將觸發模組四一票否決權）。',
+          placeholderVal: '利差 3.72% / 10Y美債 4.91%',
+          defaultSignal: 'green',
+          defaultValue: '利差 3.72% / 10Y美債 4.91%',
+          defaultNote: '2026 Q4 基準校準：信用利差處於安全低檔（綠燈），惟 10 年期殖利率 4.91% 仍偏高需持續觀察。'
+        }
+      ];
+
+      const CHECKLIST_ITEMS = [
+        { id: 'chk1', cat: 1, text: '核對四大雲端巨頭 CapEx 增速與自由現金流（FCF）方向（觀察股價是否獎勵「資本紀律」）' },
+        { id: 'chk2', cat: 1, text: '確認 Azure / AWS / GCP 的 AI 營收貢獻度是否連續擴張（區分真實推論需求 vs. 畫大餅）' },
+        { id: 'chk3', cat: 1, text: '檢查企業軟體龍頭的 ARPU 與淨留存率（NDR）（確認終端企業是否真的付費買單）' },
+        { id: 'chk4', cat: 2, text: '檢視晶片與記憶體廠的存貨週轉天數（DIO）及毛利率（追蹤 NVIDIA、美光等大廠庫存積壓）' },
+        { id: 'chk5', cat: 3, text: '查詢美國高收益債利差（HY Spread）與 10 年期美債殖利率（利差突破 5% 視為系統性紅燈）' }
+      ];
+
+      const TACTICAL_STAGES = [
+        {
+          id: 'L1',
+          name: 'L1 全力進攻',
+          shortLabel: '全力進攻',
+          targetEquity: 85,
+          minEquity: 80,
+          maxEquity: 90,
+          cashRange: '10%–20%',
+          tone: 'emerald',
+          ruleText: '綠燈 ≥ 4 且 無紅燈'
+        },
+        {
+          id: 'L2',
+          name: 'L2 積極布局',
+          shortLabel: '積極布局',
+          targetEquity: 70,
+          minEquity: 65,
+          maxEquity: 75,
+          cashRange: '25%–35%',
+          tone: 'emerald',
+          ruleText: '綠燈 === 3 且 無紅燈'
+        },
+        {
+          id: 'L3',
+          name: 'L3 核心持有',
+          shortLabel: '核心持有',
+          targetEquity: 50,
+          minEquity: 45,
+          maxEquity: 55,
+          cashRange: '45%–55%',
+          tone: 'amber',
+          ruleText: '其餘多空拉鋸態勢'
+        },
+        {
+          id: 'L4',
+          name: 'L4 防禦減碼',
+          shortLabel: '防禦減碼',
+          targetEquity: 30,
+          minEquity: 25,
+          maxEquity: 35,
+          cashRange: '65%–75%',
+          tone: 'amber',
+          ruleText: '紅燈 = 2 或 指標1+3紅'
+        },
+        {
+          id: 'L5',
+          name: 'L5 危機風控',
+          shortLabel: '危機風控',
+          targetEquity: 15,
+          minEquity: 10,
+          maxEquity: 20,
+          cashRange: '80%–90%',
+          tone: 'rose',
+          ruleText: '紅燈 ≥ 3 或 指標5紅燈'
+        }
+      ];
+
+      const CORE_SATELLITE_SLEEVES = [
+        { key: 'qqq', name: '寬基科技 ETF (QQQ)', shortName: '寬基 QQQ', role: '核心底倉', color: '#38BDF8', isCash: false },
+        { key: 'smh', name: '半導體 ETF (SMH)', shortName: '半導體 SMH', role: '算力 Beta 衛星', color: '#2DD4BF', isCash: false },
+        { key: 'single', name: '單一 AI 龍頭個股', shortName: '單一 AI 個股', role: '高彈性 Alpha', color: '#F59E0B', isCash: false },
+        { key: 'sgov', name: '現金與短天期美債 (SGOV)', shortName: '現金 / SGOV', role: '防禦流動性', color: '#10B981', isCash: true }
+      ];
+
+      const CORE_SATELLITE_WEIGHTS = {
+        L1: { qqq: 30.0, smh: 30.0, single: 25.0, sgov: 15.0 },
+        L2: { qqq: 28.0, smh: 24.5, single: 17.5, sgov: 30.0 },
+        L3: { qqq: 25.0, smh: 15.0, single: 10.0, sgov: 50.0 },
+        L4: { qqq: 21.0, smh: 6.0, single: 3.0, sgov: 70.0 },
+        L5: { qqq: 15.0, smh: 0.0, single: 0.0, sgov: 85.0 }
+      };
+
+      const DEFAULT_LOOK_THROUGH_STOCKS = [
+        { id: 'st_googl', name: 'Alphabet (GOOGL+GOOG)', note: 'A+C 股合併', directAmt: 4000, qqqWeight: 5.49, smhWeight: 0, isSemi: false },
+        { id: 'st_mu', name: '美光 (MU)', note: '', directAmt: 3000, qqqWeight: 3.32, smhWeight: 3.99, isSemi: true },
+        { id: 'st_2454', name: '聯發科 (2454)', note: '台股低重疊', directAmt: 3000, qqqWeight: 0, smhWeight: 0, isSemi: true },
+        { id: 'st_nvda', name: 'NVIDIA (NVDA - 隱形重倉)', note: '', directAmt: 0, qqqWeight: 6.37, smhWeight: 18.22, isSemi: true }
+      ];
+
+      function getDefaultState() {
+        const indicators = {};
+        INDICATORS_META.forEach(m => {
+          indicators[m.id] = {
+            signal: m.defaultSignal,
+            value: m.defaultValue,
+            note: m.defaultNote,
+            criteriaOpen: true
+          };
+        });
+        return {
+          quarter: '2026 Q4',
+          indicators,
+          actualPosition: 50,
+          portfolio: {
+            currency: 'USD',
+            holdings: { qqq: 25000, smh: 15000, single: 10000, sgov: 50000 }
+          },
+          lookThrough: {
+            qqqSemiWeight: 26,
+            stocks: DEFAULT_LOOK_THROUGH_STOCKS.map(s => ({ ...s }))
+          },
+          scenarios: { a: 50, b: 30, c: 20 },
+          checklist: { chk1: false, chk2: false, chk3: false, chk4: false, chk5: false }
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return getDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = getDefaultState();
+          const parsedPortfolio = parsed.portfolio || {};
+          const parsedHoldings = parsedPortfolio.holdings || {};
+          const parsedLt = parsed.lookThrough || {};
+          const parsedStocks = Array.isArray(parsedLt.stocks)
+            ? parsedLt.stocks.map((st, i) => ({
+                id: typeof st.id === 'string' ? st.id : `st_${Date.now()}_${i}`,
+                name: typeof st.name === 'string' ? st.name : '自訂個股',
+                note: typeof st.note === 'string' ? st.note : '',
+                directAmt: Math.max(0, Number.isFinite(Number(st.directAmt)) ? Number(st.directAmt) : 0),
+                qqqWeight: Math.max(0, Math.min(100, Number.isFinite(Number(st.qqqWeight)) ? Number(st.qqqWeight) : 0)),
+                smhWeight: Math.max(0, Math.min(100, Number.isFinite(Number(st.smhWeight)) ? Number(st.smhWeight) : 0)),
+                isSemi: !!st.isSemi
+              }))
+            : def.lookThrough.stocks;
+
+          return {
+            quarter: typeof parsed.quarter === 'string' ? parsed.quarter : def.quarter,
+            indicators: Object.keys(def.indicators).reduce((acc, k) => {
+              acc[k] = { ...def.indicators[k], ...(parsed.indicators && parsed.indicators[k] ? parsed.indicators[k] : {}) };
+              return acc;
+            }, {}),
+            actualPosition: Number.isFinite(Number(parsed.actualPosition))
+              ? Math.max(0, Math.min(100, Number(parsed.actualPosition)))
+              : def.actualPosition,
+            portfolio: {
+              currency: parsedPortfolio.currency === 'TWD' ? 'TWD' : 'USD',
+              holdings: {
+                qqq: Math.max(0, Number.isFinite(Number(parsedHoldings.qqq)) ? Number(parsedHoldings.qqq) : def.portfolio.holdings.qqq),
+                smh: Math.max(0, Number.isFinite(Number(parsedHoldings.smh)) ? Number(parsedHoldings.smh) : def.portfolio.holdings.smh),
+                single: Math.max(0, Number.isFinite(Number(parsedHoldings.single)) ? Number(parsedHoldings.single) : def.portfolio.holdings.single),
+                sgov: Math.max(0, Number.isFinite(Number(parsedHoldings.sgov)) ? Number(parsedHoldings.sgov) : def.portfolio.holdings.sgov)
+              }
+            },
+            lookThrough: {
+              qqqSemiWeight: Number.isFinite(Number(parsedLt.qqqSemiWeight))
+                ? Math.max(0, Math.min(100, Number(parsedLt.qqqSemiWeight)))
+                : def.lookThrough.qqqSemiWeight,
+              stocks: parsedStocks
+            },
+            scenarios: { ...def.scenarios, ...(parsed.scenarios || {}) },
+            checklist: { ...def.checklist, ...(parsed.checklist || {}) }
+          };
+        } catch (e) {
+          return getDefaultState();
+        }
+      }
+
+      let state = loadState();
+      let scenariosChart = null;
+      let coreSatelliteChart = null;
+      let lookThroughChart = null;
+      let toastTimer = null;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota errors
+        }
+      }
+
+      function showToast(msg) {
+        const toastEl = document.getElementById('toast');
+        const msgEl = document.getElementById('toast-message');
+        msgEl.textContent = msg;
+        toastEl.classList.remove('translate-y-4', 'opacity-0');
+        toastEl.classList.add('translate-y-0', 'opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('translate-y-4', 'opacity-0');
+          toastEl.classList.remove('translate-y-0', 'opacity-100');
+        }, 2600);
+      }
+
+      function formatPct(num) {
+        const rounded = Math.round(num * 10) / 10;
+        return Number.isInteger(rounded) ? `${rounded}%` : `${rounded.toFixed(1)}%`;
+      }
+
+      // Compute Signal Counts
+      function getSignalSummary() {
+        let green = 0, yellow = 0, red = 0;
+        INDICATORS_META.forEach(m => {
+          const sig = state.indicators[m.id].signal;
+          if (sig === 'green') green++;
+          else if (sig === 'red') red++;
+          else yellow++;
+        });
+        const ind1 = state.indicators[1].signal;
+        const ind3 = state.indicators[3].signal;
+        const ind5 = state.indicators[5].signal;
+
+        // Executive Signal Rules
+        let execStatus = 'yellow';
+        let execHeadline = '🟡 多空拉鋸觀望期：等待財報與利率明確表態';
+        let execDesc = '目前尚未達到「綠燈 ≥ 3 且無紅燈」的多頭確認條件，亦未觸發系統性紅燈警報，宜嚴守紀律觀察關鍵財報與美債殖利率方向。';
+        let execIcon = '🟡';
+        let execRule = '多空拉鋸觀望';
+
+        if (green >= 3 && red === 0) {
+          execStatus = 'green';
+          execHeadline = '🟢 敘事由空翻多：多頭重啟訊號';
+          execDesc = `目前 5 大硬指標中有 ${green} 項亮綠燈且 0 項紅燈，代表資本紀律與真實 AI 變現形成共振，可依系統紀律啟動積極布局。`;
+          execIcon = '🟢';
+          execRule = `綠燈 ${green} ≥ 3 且無紅燈`;
+        } else if (red >= 2 || ind5 === 'red') {
+          execStatus = 'red';
+          execHeadline = '🔴 系統性防禦警戒：嚴防深度去槓桿';
+          execDesc = ind5 === 'red'
+            ? '指標 5（高收益債利差）已亮紅燈，信用市場出現系統性緊縮壓力，必須立即提高現金部位嚴防連鎖違約與估值下修。'
+            : `目前已有 ${red} 項核心指標亮起紅燈，基本面或供應鏈出現結構惡化訊號，建議優先控管下檔風險。`;
+          execIcon = '🔴';
+          execRule = ind5 === 'red' ? '指標 5 亮紅燈警戒' : `紅燈數 ${red} ≥ 2`;
+        }
+
+        // Module 4 Position Engine (Strict Priority: L5 -> L4 -> L1 -> L2 -> L3)
+        let stageId = 'L3';
+        let stageReason = '未觸發 L5/L4 防禦條件，亦未達 L1/L2 多頭進攻標準，維持中性核心持有。';
+
+        if (red >= 3 || ind5 === 'red') {
+          stageId = 'L5';
+          stageReason = ind5 === 'red'
+            ? '觸發「指標 5 一票否決權」（高收益債利差警戒），強制進入 L5 危機風控水位。'
+            : `紅燈數達 ${red} 項（≥ 3），觸發最高等級危機風控機制。`;
+        } else if (red === 2 || (ind1 === 'red' && ind3 === 'red')) {
+          stageId = 'L4';
+          stageReason = (ind1 === 'red' && ind3 === 'red')
+            ? '指標 1（雲端 CapEx/FCF）與指標 3（硬體存貨/毛利）同時亮紅燈，硬體與資本循環同步轉弱。'
+            : '紅燈數達 2 項，啟動防禦性減碼降槓桿。';
+        } else if (green >= 4 && red === 0) {
+          stageId = 'L1';
+          stageReason = `綠燈數達 ${green} 項（≥ 4）且無任何紅燈，多頭結構全面確認，進入全力進攻區間。`;
+        } else if (green === 3 && red === 0) {
+          stageId = 'L2';
+          stageReason = '綠燈數達 3 項且無紅燈，敘事轉折向上，啟動分批積極布局。';
+        }
+
+        const stage = TACTICAL_STAGES.find(s => s.id === stageId);
+        return {
+          green, yellow, red, ind5,
+          execStatus, execHeadline, execDesc, execIcon, execRule,
+          stage, stageReason
+        };
+      }
+
+      // Render Module 0 Executive Header
+      function renderModule0(summary) {
+        const banner = document.getElementById('exec-signal-banner');
+        const iconBox = document.getElementById('exec-icon-box');
+        const headline = document.getElementById('exec-headline');
+        const subdesc = document.getElementById('exec-subdesc');
+        const rulePill = document.getElementById('exec-rule-pill');
+
+        banner.classList.remove('exec-green', 'exec-yellow', 'exec-red');
+        banner.classList.add(`exec-${summary.execStatus}`);
+
+        iconBox.textContent = summary.execIcon;
+        iconBox.className = 'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border text-2xl ' + (
+          summary.execStatus === 'green' ? 'border-emerald-500/40 bg-emerald-500/15' :
+          summary.execStatus === 'red' ? 'border-rose-500/45 bg-rose-500/15' :
+          'border-amber-500/35 bg-amber-500/15'
+        );
+
+        headline.textContent = summary.execHeadline;
+        subdesc.textContent = summary.execDesc;
+        rulePill.textContent = summary.execRule;
+        rulePill.className = 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ' + (
+          summary.execStatus === 'green' ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300' :
+          summary.execStatus === 'red' ? 'border-rose-500/40 bg-rose-500/15 text-rose-300' :
+          'border-amber-500/35 bg-amber-500/15 text-amber-300'
+        );
+
+        document.getElementById('count-green').textContent = summary.green;
+        document.getElementById('count-yellow').textContent = summary.yellow;
+        document.getElementById('count-red').textContent = summary.red;
+        document.getElementById('header-quarter-badge').textContent = state.quarter || '2026 Q4';
+      }
+
+      // Render Module 1 Indicators Matrix
+      function renderModule1() {
+        const grid = document.getElementById('indicators-grid');
+        grid.innerHTML = '';
+
+        INDICATORS_META.forEach((meta, idx) => {
+          const itemState = state.indicators[meta.id];
+          const sig = itemState.signal;
+          const isFifth = meta.id === 5;
+
+          const card = document.createElement('article');
+          card.className = `glass-card rounded-2xl p-6 flex flex-col justify-between gap-5 card-glow-${sig} ${isFifth ? 'lg:col-span-2' : ''}`;
+          card.dataset.indicatorId = meta.id;
+
+          const targetsHtml = meta.targets.map(t =>
+            `<span class="tabular-nums rounded-md border border-slate-400/20 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-300">${t}</span>`
+          ).join('');
+
+          const linksHtml = meta.links.map(l =>
+            `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/20 hover:border-sky-300/50">
+              <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
+              <span>${l.label}</span>
+            </a>`
+          ).join('');
+
+          const signalButtonsHtml = [
+            { key: 'green', label: '🟢 綠燈', activeCls: 'bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow-sm shadow-emerald-500/20' },
+            { key: 'yellow', label: '🟡 黃燈', activeCls: 'bg-amber-500/25 border-amber-400 text-amber-200 shadow-sm shadow-amber-500/20' },
+            { key: 'red', label: '🔴 紅燈', activeCls: 'bg-rose-500/25 border-rose-400 text-rose-200 shadow-sm shadow-rose-500/20' }
+          ].map(btn => {
+            const isActive = sig === btn.key;
+            const baseCls = isActive
+              ? btn.activeCls
+              : 'border-slate-400/15 bg-slate-900/70 text-slate-400 hover:text-slate-200 hover:border-slate-400/30';
+            return `<button type="button" data-action="set-signal" data-id="${meta.id}" data-signal="${btn.key}" class="flex-1 rounded-lg border px-2.5 py-2 text-xs font-semibold transition cursor-pointer ${baseCls}">${btn.label}</button>`;
+          }).join('');
+
+          const criteriaRow = (key, dot, title, text) => {
+            const active = sig === key;
+            const ring = active
+              ? (key === 'green' ? 'border-emerald-500/40 bg-emerald-500/10 text-slate-100'
+                : key === 'red' ? 'border-rose-500/40 bg-rose-500/10 text-slate-100'
+                : 'border-amber-500/40 bg-amber-500/10 text-slate-100')
+              : 'border-transparent bg-slate-900/40 text-slate-400';
+            return `
+              <div class="flex items-start gap-2 rounded-lg border px-2.5 py-2 text-xs leading-relaxed transition ${ring}">
+                <span class="shrink-0 mt-0.5">${dot}</span>
+                <div><span class="font-semibold ${active ? 'text-slate-100' : 'text-slate-300'}">${title}：</span>${text}</div>
+              </div>
+            `;
+          };
+
+          card.innerHTML = `
+            <div class="space-y-4">
+              <!-- Card Header -->
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="space-y-2">
+                  <div class="flex items-center gap-2">
+                    <span class="tabular-nums rounded bg-slate-800 px-2 py-0.5 text-[11px] font-bold tracking-wider text-slate-300 border border-slate-400/20">${meta.code}</span>
+                    ${isFifth ? '<span class="rounded bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 text-[11px] font-semibold text-rose-300">一票否決權指標</span>' : ''}
+                  </div>
+                  <h3 class="text-lg font-bold text-slate-50 leading-snug">${idx + 1}. ${meta.title}</h3>
+                  <div class="flex flex-wrap gap-1.5">${targetsHtml}</div>
+                </div>
+
+                <!-- 3-Way Interactive Signal Toggle -->
+                <div class="flex items-center gap-1.5 rounded-xl border border-slate-400/15 bg-slate-950/70 p-1 shrink-0 sm:min-w-[235px]" role="group" aria-label="指標 ${meta.id} 燈號切換">
+                  ${signalButtonsHtml}
+                </div>
+              </div>
+
+              <!-- Inputs Grid (Responsive 2-col for card 5, stacked for 1-4) -->
+              <div class="grid grid-cols-1 ${isFifth ? 'lg:grid-cols-2' : ''} gap-4">
+                <div class="space-y-3">
+                  <div>
+                    <label for="val-ind-${meta.id}" class="block text-xs font-medium text-slate-400 mb-1">本季實測數值</label>
+                    <input
+                      id="val-ind-${meta.id}"
+                      type="text"
+                      data-action="input-value"
+                      data-id="${meta.id}"
+                      value="${escapeHtml(itemState.value)}"
+                      placeholder="${escapeHtml(meta.placeholderVal)}"
+                      class="tabular-nums w-full rounded-xl border border-slate-400/20 bg-slate-950/80 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-600 focus:border-sky-400 focus:outline-none transition"
+                    />
+                  </div>
+                  <div>
+                    <label for="note-ind-${meta.id}" class="block text-xs font-medium text-slate-400 mb-1">觀察筆記</label>
+                    <textarea
+                      id="note-ind-${meta.id}"
+                      rows="2"
+                      data-action="input-note"
+                      data-id="${meta.id}"
+                      placeholder="記錄財報重點、電話會議 Q&A 或邊際變化..."
+                      class="w-full rounded-xl border border-slate-400/20 bg-slate-950/80 px-3.5 py-2 text-xs text-slate-200 placeholder-slate-600 focus:border-sky-400 focus:outline-none transition resize-y"
+                    >${escapeHtml(itemState.note)}</textarea>
+                  </div>
+                </div>
+
+                <!-- Criteria Collapsible Block -->
+                <div class="rounded-xl border border-slate-400/15 bg-slate-950/50 p-3.5 space-y-2">
+                  <button type="button" data-action="toggle-criteria" data-id="${meta.id}" class="w-full flex items-center justify-between text-xs font-semibold text-slate-300 hover:text-slate-100">
+                    <span class="flex items-center gap-1.5">
+                      <i data-lucide="list-checks" class="h-3.5 w-3.5 text-slate-400"></i>
+                      紅綠燈判讀標準
+                    </span>
+                    <span class="text-[11px] text-slate-400">${itemState.criteriaOpen ? '收合' : '展開'}</span>
+                  </button>
+                  <div class="${itemState.criteriaOpen ? 'space-y-1.5 pt-1' : 'hidden'}">
+                    ${criteriaRow('green', '🟢', '綠燈', meta.criteria.green)}
+                    ${criteriaRow('yellow', '🟡', '黃燈', meta.criteria.yellow)}
+                    ${criteriaRow('red', '🔴', '紅燈', meta.criteria.red)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Direct Data Links & Query Guide -->
+            <div class="rounded-xl border border-slate-400/15 bg-slate-900/75 p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <i data-lucide="compass" class="h-3.5 w-3.5 text-sky-400"></i>
+                  一手數據直達與查詢攻略
+                </span>
+                <div class="flex flex-wrap gap-2">${linksHtml}</div>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                ${escapeHtml(meta.guide)}
+              </p>
+            </div>
+          `;
+
+          grid.appendChild(card);
+        });
+      }
+
+      // Render Module 4 Position & Cash Allocator
+      function renderModule4(summary) {
+        const stage = summary.stage;
+
+        // 1. 5-Stage Tactical Ladder
+        const ladderEl = document.getElementById('tactical-ladder');
+        ladderEl.innerHTML = TACTICAL_STAGES.map(s => {
+          const isCurrent = s.id === stage.id;
+          let cls = 'border-slate-400/15 bg-slate-900/50 text-slate-400 opacity-70';
+          if (isCurrent) {
+            if (s.tone === 'emerald') cls = 'border-emerald-400/70 bg-emerald-500/15 text-emerald-200 ring-1 ring-emerald-400/30 opacity-100';
+            else if (s.tone === 'rose') cls = 'border-rose-400/70 bg-rose-500/15 text-rose-200 ring-1 ring-rose-400/30 opacity-100';
+            else cls = 'border-amber-400/70 bg-amber-500/15 text-amber-200 ring-1 ring-amber-400/30 opacity-100';
+          }
+          return `
+            <div class="rounded-xl border p-3 transition ${cls}">
+              <div class="flex items-center justify-between">
+                <span class="tabular-nums text-xs font-bold">${s.id}</span>
+                <span class="tabular-nums text-[11px] font-semibold">${s.targetEquity}% 股</span>
+              </div>
+              <div class="mt-1 text-xs font-bold truncate">${s.shortLabel}</div>
+              <div class="mt-0.5 text-[10px] opacity-80 truncate">${s.ruleText}</div>
+            </div>
+          `;
+        }).join('');
+
+        // 2. Veto Alert Banner
+        const vetoBox = document.getElementById('veto-alert-box');
+        if (summary.ind5 === 'red') {
+          vetoBox.classList.remove('hidden');
+        } else {
+          vetoBox.classList.add('hidden');
+        }
+
+        // 3. Active Stage Card Details
+        const badge = document.getElementById('pos-level-badge');
+        badge.textContent = stage.name;
+        badge.className = 'tabular-nums rounded-md px-2.5 py-0.5 text-xs font-bold border ' + (
+          stage.tone === 'emerald' ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300' :
+          stage.tone === 'rose' ? 'border-rose-400/50 bg-rose-500/15 text-rose-300' :
+          'border-amber-400/50 bg-amber-500/15 text-amber-300'
+        );
+
+        document.getElementById('pos-level-title').textContent = `${stage.name}（目標持股 ${stage.targetEquity}%）`;
+        document.getElementById('pos-level-reason').textContent = `判定依據：${summary.stageReason}`;
+        document.getElementById('pos-target-equity').textContent = `${stage.targetEquity}%`;
+        document.getElementById('pos-equity-range').textContent = `(${stage.minEquity}%–${stage.maxEquity}%)`;
+        document.getElementById('pos-target-cash').textContent = stage.cashRange;
+
+        // 4. Interactive Actual vs Target Comparison
+        const actual = state.actualPosition;
+        document.getElementById('actual-position-slider').value = actual;
+        document.getElementById('actual-position-input').value = actual;
+        document.getElementById('actual-cash-display').textContent = `${100 - actual}%`;
+
+        document.getElementById('bar-actual-label').textContent = `${actual}%`;
+        document.getElementById('bar-actual-fill').style.width = `${actual}%`;
+        document.getElementById('bar-target-mid').textContent = `${stage.targetEquity}%`;
+        document.getElementById('bar-range-label').textContent = `${stage.minEquity}% – ${stage.maxEquity}%`;
+
+        const band = document.getElementById('bar-suggested-band');
+        band.style.left = `${stage.minEquity}%`;
+        band.style.width = `${stage.maxEquity - stage.minEquity}%`;
+
+        document.getElementById('bar-suggested-midline').style.left = `${stage.targetEquity}%`;
+        document.getElementById('bar-actual-marker').style.left = `calc(${actual}% - 2px)`;
+
+        // 5. Concrete Execution Instruction
+        const actionBox = document.getElementById('allocator-action-box');
+        const actionText = document.getElementById('allocator-action-text');
+        const actionIconWrap = document.getElementById('allocator-action-icon-wrap');
+
+        const instruction = getAllocatorInstruction(actual, stage);
+        actionText.textContent = instruction.message;
+
+        if (instruction.type === 'over') {
+          const isSevere = instruction.diff >= 15 || stage.id === 'L5';
+          actionBox.className = isSevere
+            ? 'rounded-xl border border-rose-500/45 bg-rose-500/15 px-4 py-3 flex items-start gap-3 transition-all duration-300'
+            : 'rounded-xl border border-amber-500/45 bg-amber-500/15 px-4 py-3 flex items-start gap-3 transition-all duration-300';
+          actionText.className = isSevere ? 'text-sm font-medium text-rose-200 leading-relaxed' : 'text-sm font-medium text-amber-200 leading-relaxed';
+          actionIconWrap.innerHTML = `<i data-lucide="trending-down" class="h-5 w-5 ${isSevere ? 'text-rose-400' : 'text-amber-400'}"></i>`;
+        } else if (instruction.type === 'under') {
+          actionBox.className = 'rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 flex items-start gap-3 transition-all duration-300';
+          actionText.className = 'text-sm font-medium text-emerald-200 leading-relaxed';
+          actionIconWrap.innerHTML = '<i data-lucide="trending-up" class="h-5 w-5 text-emerald-400"></i>';
+        } else {
+          actionBox.className = 'rounded-xl border border-sky-500/35 bg-sky-500/10 px-4 py-3 flex items-start gap-3 transition-all duration-300';
+          actionText.className = 'text-sm font-medium text-sky-200 leading-relaxed';
+          actionIconWrap.innerHTML = '<i data-lucide="check-circle-2" class="h-5 w-5 text-sky-400"></i>';
+        }
+      }
+
+      function getAllocatorInstruction(actual, stage) {
+        if (actual > stage.maxEquity) {
+          const diff = actual - stage.maxEquity;
+          const tranche = diff / 3;
+          return {
+            type: 'over',
+            diff,
+            message: `目前水位超標 ${formatPct(diff)}（高於上限 ${stage.maxEquity}%），建議逢反彈分 3 批減碼（每批約 ${formatPct(tranche)}，間隔 2 週）。`
+          };
+        }
+        if (actual < stage.minEquity) {
+          const diff = stage.minEquity - actual;
+          const tranche = diff / 3;
+          return {
+            type: 'under',
+            diff,
+            message: `目前水位偏低 ${formatPct(diff)}（低於下限 ${stage.minEquity}%），可啟動分 3 批加碼（每批約 ${formatPct(tranche)}，間隔 2 週）。`
+          };
+        }
+        return {
+          type: 'in-range',
+          diff: 0,
+          message: '目前水位符合紀律區間，維持核心持有，多看少動。'
+        };
+      }
+
+      // Render Module 2 Scenarios & Doughnut Chart
+      function renderModule2() {
+        const { a, b, c } = state.scenarios;
+        const sum = a + b + c;
+
+        document.getElementById('slider-scenario-a').value = a;
+        document.getElementById('slider-scenario-b').value = b;
+        document.getElementById('slider-scenario-c').value = c;
+
+        document.getElementById('val-scenario-a').textContent = `${a}%`;
+        document.getElementById('val-scenario-b').textContent = `${b}%`;
+        document.getElementById('val-scenario-c').textContent = `${c}%`;
+
+        document.getElementById('card-badge-a').textContent = `${a}%`;
+        document.getElementById('card-badge-b').textContent = `${b}%`;
+        document.getElementById('card-badge-c').textContent = `${c}%`;
+
+        const sumBadge = document.getElementById('scenario-sum-badge');
+        const normBtn = document.getElementById('btn-normalize-scenarios');
+        if (sum === 100) {
+          sumBadge.textContent = '總和：100%';
+          sumBadge.className = 'tabular-nums rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300';
+          normBtn.classList.add('hidden');
+        } else {
+          sumBadge.textContent = `總和：${sum}%（非 100%）`;
+          sumBadge.className = 'tabular-nums rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300';
+          normBtn.classList.remove('hidden');
+        }
+
+        // Dominant scenario center text
+        const domLabel = document.getElementById('dominant-scenario-label');
+        const domPct = document.getElementById('dominant-scenario-pct');
+        const entries = [
+          { key: '劇本 A', val: a, color: 'text-emerald-400' },
+          { key: '劇本 B', val: b, color: 'text-amber-400' },
+          { key: '劇本 C', val: c, color: 'text-rose-400' }
+        ].sort((x, y) => y.val - x.val);
+        domLabel.textContent = entries[0].key;
+        domLabel.className = `text-base font-bold mt-0.5 ${entries[0].color}`;
+        domPct.textContent = `${entries[0].val}%`;
+
+        // Chart.js Doughnut update or init
+        const dataArr = (sum === 0) ? [1, 1, 1] : [a, b, c];
+        if (!scenariosChart && typeof Chart !== 'undefined') {
+          const ctx = document.getElementById('scenarios-chart').getContext('2d');
+          scenariosChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+              labels: ['劇本 A｜資本紀律與應用變現', '劇本 B｜總經流動性救市', '劇本 C｜估值深度去槓桿'],
+              datasets: [{
+                data: dataArr,
+                backgroundColor: ['#10B981', '#F59E0B', '#F43F5E'],
+                borderColor: '#0B1120',
+                borderWidth: 3,
+                hoverOffset: 6
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '68%',
+              animation: { duration: 350 },
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                  titleColor: '#F8FAFC',
+                  bodyColor: '#CBD5E1',
+                  borderColor: 'rgba(148, 163, 184, 0.25)',
+                  borderWidth: 1,
+                  padding: 10,
+                  callbacks: {
+                    label: function (ctx) {
+                      const rawVals = [state.scenarios.a, state.scenarios.b, state.scenarios.c];
+                      return ` 主觀權重：${rawVals[ctx.dataIndex]}%`;
+                    }
+                  }
+                }
+              }
+            }
+          });
+        } else if (scenariosChart) {
+          scenariosChart.data.datasets[0].data = dataArr;
+          scenariosChart.update();
+        }
+      }
+
+      // Render Module 3 Checklist
+      function renderModule3() {
+        document.getElementById('quarter-label-input').value = state.quarter;
+
+        const cats = {
+          1: document.getElementById('checklist-cat-1'),
+          2: document.getElementById('checklist-cat-2'),
+          3: document.getElementById('checklist-cat-3')
+        };
+        Object.values(cats).forEach(el => { el.innerHTML = ''; });
+
+        let done = 0;
+        CHECKLIST_ITEMS.forEach((item, index) => {
+          const checked = !!state.checklist[item.id];
+          if (checked) done++;
+
+          const label = document.createElement('label');
+          label.className = `flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition select-none ${
+            checked
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-slate-400'
+              : 'border-slate-400/15 bg-slate-950/50 text-slate-200 hover:border-slate-400/30'
+          }`;
+          label.innerHTML = `
+            <input
+              type="checkbox"
+              data-action="toggle-check"
+              data-id="${item.id}"
+              ${checked ? 'checked' : ''}
+              class="mt-0.5 h-4 w-4 rounded border-slate-500 bg-slate-900 text-emerald-500 focus:ring-emerald-500/40 focus:ring-offset-0 cursor-pointer shrink-0"
+            />
+            <span class="text-xs leading-relaxed ${checked ? 'line-through text-slate-500' : 'text-slate-200'}">
+              <strong class="tabular-nums text-slate-400 mr-1">${index + 1}.</strong>${escapeHtml(item.text)}
+            </span>
+          `;
+          cats[item.cat].appendChild(label);
+        });
+
+        const total = CHECKLIST_ITEMS.length;
+        const pct = Math.round((done / total) * 100);
+        document.getElementById('checklist-progress-text').textContent = `${done} / ${total} 已完成 (${pct}%)`;
+        document.getElementById('checklist-progress-bar').style.width = `${pct}%`;
+      }
+
+      // Currency Formatting Helper for Module 5
+      function formatMoney(amount, currency = state.portfolio.currency) {
+        const prefix = currency === 'TWD' ? 'NT$' : '$';
+        const rounded = Math.round(amount);
+        return `${prefix}${rounded.toLocaleString('en-US')}`;
+      }
+
+      function formatSignedMoney(diff, currency = state.portfolio.currency) {
+        const rounded = Math.round(diff);
+        if (rounded === 0) return `${currency === 'TWD' ? 'NT$0' : '$0'}`;
+        const sign = rounded > 0 ? '+' : '-';
+        const prefix = currency === 'TWD' ? 'NT$' : '$';
+        return `${sign}${prefix}${Math.abs(rounded).toLocaleString('en-US')}`;
+      }
+
+      let module5RowsBuilt = false;
+      function buildModule5Rows() {
+        const container = document.getElementById('cs-rows-container');
+        if (!container) return;
+        container.innerHTML = '';
+
+        CORE_SATELLITE_SLEEVES.forEach(s => {
+          const row = document.createElement('div');
+          row.className = 'rounded-xl border border-slate-400/15 bg-slate-950/55 p-3.5 sm:p-4 space-y-2.5';
+          row.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background-color: ${s.color};"></span>
+                <span class="text-sm font-bold text-slate-100">${escapeHtml(s.name)}</span>
+                <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-300 border border-slate-400/15">${escapeHtml(s.role)}</span>
+              </div>
+              <span id="cs-delta-pill-${s.key}" class="tabular-nums rounded-md border px-2 py-0.5 text-[11px] font-bold">
+                達標
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <!-- Actual Input -->
+              <div class="sm:col-span-5">
+                <label for="cs-input-${s.key}" class="block text-[11px] text-slate-400 mb-1">目前實際金額</label>
+                <div class="relative flex items-center">
+                  <span id="cs-curr-prefix-${s.key}" class="tabular-nums absolute left-3 text-xs font-semibold text-slate-400 pointer-events-none">$</span>
+                  <input
+                    id="cs-input-${s.key}"
+                    type="number"
+                    min="0"
+                    step="100"
+                    data-action="cs-holding"
+                    data-key="${s.key}"
+                    value="${state.portfolio.holdings[s.key]}"
+                    class="tabular-nums w-full rounded-lg border border-slate-400/25 bg-slate-900 pl-9 pr-3 py-1.5 text-sm font-semibold text-slate-100 focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <!-- Actual % vs Target % & Target Amount -->
+              <div class="sm:col-span-4 text-xs space-y-1">
+                <div class="flex items-center justify-between sm:justify-start sm:gap-2">
+                  <span class="text-slate-400">目前占比：</span>
+                  <span id="cs-actual-pct-${s.key}" class="tabular-nums font-bold text-slate-100">25.0%</span>
+                </div>
+                <div class="flex items-center justify-between sm:justify-start sm:gap-2">
+                  <span class="text-slate-400">目標占比：</span>
+                  <span id="cs-target-pct-${s.key}" class="tabular-nums font-semibold text-cyan-300">25.0%</span>
+                </div>
+                <div id="cs-equity-share-${s.key}" class="tabular-nums text-[10px] text-slate-400">
+                  （佔純持股 50.0%）
+                </div>
+              </div>
+
+              <!-- Target Amount & Diff -->
+              <div class="sm:col-span-3 sm:text-right text-xs space-y-1">
+                <div class="text-[11px] text-slate-400">系統目標金額</div>
+                <div id="cs-target-amt-${s.key}" class="tabular-nums text-sm font-bold text-slate-100">$25,000</div>
+                <div id="cs-diff-amt-${s.key}" class="tabular-nums text-xs font-semibold text-slate-300">$0</div>
+              </div>
+            </div>
+          `;
+          container.appendChild(row);
+        });
+        module5RowsBuilt = true;
+      }
+
+      function computeModule5Data(summary) {
+        const stage = summary.stage;
+        const weights = CORE_SATELLITE_WEIGHTS[stage.id];
+        const holdings = state.portfolio.holdings;
+        const totalCapital = CORE_SATELLITE_SLEEVES.reduce((sum, s) => sum + (Number(holdings[s.key]) || 0), 0);
+        const actualEquityAmt = (Number(holdings.qqq) || 0) + (Number(holdings.smh) || 0) + (Number(holdings.single) || 0);
+        const actualEquityPct = totalCapital > 0 ? (actualEquityAmt / totalCapital) * 100 : 0;
+        const actualCashPct = totalCapital > 0 ? ((Number(holdings.sgov) || 0) / totalCapital) * 100 : 0;
+
+        const rows = CORE_SATELLITE_SLEEVES.map(s => {
+          const actualAmt = Number(holdings[s.key]) || 0;
+          const actualPct = totalCapital > 0 ? (actualAmt / totalCapital) * 100 : 0;
+          const targetPct = weights[s.key];
+          const targetAmt = totalCapital * (targetPct / 100);
+          const diffAmt = targetAmt - actualAmt; // >0 means buy/add, <0 means sell/trim
+          const pctDeviation = actualPct - targetPct; // >0 overweight, <0 underweight
+          const equityInternalShare = !s.isCash && stage.targetEquity > 0
+            ? (targetPct / stage.targetEquity) * 100
+            : 0;
+
+          return {
+            ...s,
+            actualAmt,
+            actualPct,
+            targetPct,
+            targetAmt,
+            diffAmt,
+            pctDeviation,
+            equityInternalShare,
+            trancheAmt: diffAmt / 3
+          };
+        });
+
+        return {
+          stage,
+          weights,
+          totalCapital,
+          actualEquityPct,
+          actualCashPct,
+          rows
+        };
+      }
+
+      function renderModule5(summary) {
+        if (!module5RowsBuilt) {
+          buildModule5Rows();
+        }
+
+        const data = computeModule5Data(summary);
+        const curr = state.portfolio.currency;
+        const prefix = curr === 'TWD' ? 'NT$' : '$';
+
+        // Header & Top Bar
+        document.getElementById('cs-active-stage-tag').textContent = data.stage.name;
+        document.getElementById('cs-chart-level-pill').textContent = `${data.stage.id} 基準`;
+        document.getElementById('cs-total-capital').textContent = formatMoney(data.totalCapital, curr);
+        document.getElementById('cs-actual-split-badge').textContent =
+          `實際持股 ${data.actualEquityPct.toFixed(1)}% / 現金 ${data.actualCashPct.toFixed(1)}%`;
+
+        // Currency button styling
+        const btnUsd = document.getElementById('btn-curr-usd');
+        const btnTwd = document.getElementById('btn-curr-twd');
+        if (curr === 'USD') {
+          btnUsd.className = 'rounded-md px-2.5 py-1 text-xs font-semibold transition bg-sky-500/25 text-sky-200 border border-sky-400/40';
+          btnTwd.className = 'rounded-md px-2.5 py-1 text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
+        } else {
+          btnTwd.className = 'rounded-md px-2.5 py-1 text-xs font-semibold transition bg-sky-500/25 text-sky-200 border border-sky-400/40';
+          btnUsd.className = 'rounded-md px-2.5 py-1 text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
+        }
+
+        // Update 4 input rows in-place (preserving cursor focus)
+        let totalBuy = 0;
+        let totalSell = 0;
+
+        data.rows.forEach(r => {
+          const inputEl = document.getElementById(`cs-input-${r.key}`);
+          if (inputEl) {
+            if (document.activeElement !== inputEl) {
+              inputEl.value = Math.round(r.actualAmt);
+            }
+            inputEl.classList.toggle('pl-11', curr === 'TWD');
+            inputEl.classList.toggle('pl-7', curr !== 'TWD');
+            inputEl.classList.remove('pl-9');
+          }
+          const prefixEl = document.getElementById(`cs-curr-prefix-${r.key}`);
+          if (prefixEl) prefixEl.textContent = prefix;
+
+          document.getElementById(`cs-actual-pct-${r.key}`).textContent = `${r.actualPct.toFixed(1)}%`;
+          document.getElementById(`cs-target-pct-${r.key}`).textContent = `${r.targetPct.toFixed(1)}%`;
+          document.getElementById(`cs-equity-share-${r.key}`).textContent = r.isCash
+            ? '（防禦現金層）'
+            : `（佔純持股 ${r.equityInternalShare.toFixed(1)}%）`;
+          document.getElementById(`cs-target-amt-${r.key}`).textContent = formatMoney(r.targetAmt, curr);
+
+          const diffRounded = Math.round(r.diffAmt);
+          const diffEl = document.getElementById(`cs-diff-amt-${r.key}`);
+          const pillEl = document.getElementById(`cs-delta-pill-${r.key}`);
+
+          if (diffRounded > 0) {
+            totalBuy += diffRounded;
+            diffEl.textContent = `${formatSignedMoney(r.diffAmt, curr)} (加碼)`;
+            diffEl.className = 'tabular-nums text-xs font-semibold text-emerald-400';
+            pillEl.textContent = `低配 ${Math.abs(r.pctDeviation).toFixed(1)}% · 應加碼`;
+            pillEl.className = 'tabular-nums rounded-md border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300';
+          } else if (diffRounded < 0) {
+            totalSell += Math.abs(diffRounded);
+            diffEl.textContent = `${formatSignedMoney(r.diffAmt, curr)} (減碼)`;
+            diffEl.className = 'tabular-nums text-xs font-semibold text-amber-400';
+            pillEl.textContent = `超配 +${Math.abs(r.pctDeviation).toFixed(1)}% · 應減碼`;
+            pillEl.className = 'tabular-nums rounded-md border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-300';
+          } else {
+            diffEl.textContent = formatMoney(0, curr);
+            diffEl.className = 'tabular-nums text-xs font-semibold text-sky-300';
+            pillEl.textContent = '符合目標比例';
+            pillEl.className = 'tabular-nums rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-bold text-sky-300';
+          }
+        });
+
+        // Left Legend Breakdown
+        const legendEl = document.getElementById('cs-target-legend');
+        legendEl.innerHTML = data.rows.map(r => `
+          <div class="flex items-center justify-between text-xs rounded-lg bg-slate-950/50 border border-slate-400/10 px-3 py-2">
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background-color: ${r.color};"></span>
+              <span class="font-medium text-slate-200">${escapeHtml(r.shortName)}</span>
+            </div>
+            <div class="tabular-nums flex items-center gap-3">
+              <span class="text-slate-400">${r.isCash ? '現金' : `持股 ${r.equityInternalShare.toFixed(1)}%`}</span>
+              <span class="font-bold text-slate-100 w-12 text-right">${r.targetPct.toFixed(1)}%</span>
+              <span class="text-cyan-300 font-semibold w-24 text-right">${formatMoney(r.targetAmt, curr)}</span>
+            </div>
+          </div>
+        `).join('');
+
+        // Left Chart.js Horizontal Stacked Bar Chart
+        const targetData = data.rows.map(r => Number(r.targetPct.toFixed(1)));
+        const actualData = data.rows.map(r => Number(r.actualPct.toFixed(1)));
+
+        if (!coreSatelliteChart && typeof Chart !== 'undefined') {
+          const ctx = document.getElementById('core-satellite-chart').getContext('2d');
+          coreSatelliteChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: ['系統目標', '目前實際'],
+              datasets: data.rows.map((r, idx) => ({
+                label: r.shortName,
+                data: [targetData[idx], actualData[idx]],
+                backgroundColor: r.color,
+                borderColor: '#0B1120',
+                borderWidth: 2,
+                borderRadius: 4,
+                barPercentage: 0.62
+              }))
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 350 },
+              scales: {
+                x: {
+                  stacked: true,
+                  min: 0,
+                  max: 100,
+                  grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                  ticks: {
+                    color: '#94A3B8',
+                    font: { family: 'JetBrains Mono', size: 10 },
+                    callback: (v) => `${v}%`
+                  }
+                },
+                y: {
+                  stacked: true,
+                  grid: { display: false },
+                  ticks: {
+                    color: '#E2E8F0',
+                    font: { family: 'Noto Sans TC', size: 12, weight: '600' }
+                  }
+                }
+              },
+              plugins: {
+                legend: {
+                  display: true,
+                  position: 'bottom',
+                  labels: {
+                    color: '#CBD5E1',
+                    boxWidth: 10,
+                    boxHeight: 10,
+                    padding: 12,
+                    font: { family: 'Noto Sans TC', size: 11 }
+                  }
+                },
+                tooltip: {
+                  backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                  titleColor: '#F8FAFC',
+                  bodyColor: '#CBD5E1',
+                  borderColor: 'rgba(148, 163, 184, 0.25)',
+                  borderWidth: 1,
+                  callbacks: {
+                    label: (ctx) => ` ${ctx.dataset.label}：${ctx.parsed.x.toFixed(1)}%`
+                  }
+                }
+              }
+            }
+          });
+        } else if (coreSatelliteChart) {
+          data.rows.forEach((r, idx) => {
+            coreSatelliteChart.data.datasets[idx].data = [targetData[idx], actualData[idx]];
+          });
+          coreSatelliteChart.update();
+        }
+
+        // Bottom Execution Table
+        document.getElementById('cs-rebalance-summary-badge').textContent =
+          `總買進：${formatMoney(totalBuy, curr)} ｜ 總賣出：${formatMoney(totalSell, curr)}`;
+
+        const execTbody = document.getElementById('cs-execution-tbody');
+        execTbody.innerHTML = data.rows.map(r => {
+          const roundedDiff = Math.round(r.diffAmt);
+          const actionCls = roundedDiff > 0 ? 'text-emerald-400' : (roundedDiff < 0 ? 'text-amber-400' : 'text-slate-400');
+          const devSign = r.pctDeviation > 0.05 ? '+' : '';
+          const trancheText = roundedDiff === 0
+            ? '無需調整'
+            : `${roundedDiff > 0 ? '買' : '賣'} ${formatMoney(Math.abs(r.trancheAmt), curr)} × 3 批`;
+
+          return `
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="px-4 py-3 font-medium text-slate-100">
+                <div class="flex items-center gap-2">
+                  <span class="h-2 w-2 rounded-full" style="background-color:${r.color};"></span>
+                  <span>${escapeHtml(r.name)}</span>
+                </div>
+              </td>
+              <td class="px-4 py-3 text-right text-slate-300">
+                ${formatMoney(r.actualAmt, curr)} <span class="text-slate-500">(${r.actualPct.toFixed(1)}%)</span>
+              </td>
+              <td class="px-4 py-3 text-right text-slate-200">
+                ${formatMoney(r.targetAmt, curr)} <span class="text-cyan-400">(${r.targetPct.toFixed(1)}%)</span>
+              </td>
+              <td class="px-4 py-3 text-right ${actionCls}">
+                ${devSign}${r.pctDeviation.toFixed(1)}%
+              </td>
+              <td class="px-4 py-3 text-right font-bold ${actionCls}">
+                ${formatSignedMoney(r.diffAmt, curr)}
+              </td>
+              <td class="px-4 py-3 text-right font-semibold ${actionCls}">
+                ${trancheText}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // L1-L5 Matrix Reference Table
+        const matrixTbody = document.getElementById('cs-matrix-tbody');
+        matrixTbody.innerHTML = TACTICAL_STAGES.map(st => {
+          const w = CORE_SATELLITE_WEIGHTS[st.id];
+          const isActive = st.id === data.stage.id;
+          return `
+            <tr class="${isActive ? 'bg-cyan-500/10 text-cyan-200 font-semibold' : 'text-slate-300'}">
+              <td class="px-3 py-2.5">
+                ${escapeHtml(st.name)} ${isActive ? '<span class="ml-1 rounded bg-cyan-500/25 px-1.5 py-0.5 text-[10px] text-cyan-200">目前</span>' : ''}
+              </td>
+              <td class="px-3 py-2.5 text-right">${st.targetEquity}% / ${100 - st.targetEquity}%</td>
+              <td class="px-3 py-2.5 text-right">${w.qqq.toFixed(1)}%</td>
+              <td class="px-3 py-2.5 text-right">${w.smh.toFixed(1)}%</td>
+              <td class="px-3 py-2.5 text-right">${w.single.toFixed(1)}%</td>
+              <td class="px-3 py-2.5 text-right">${w.sgov.toFixed(1)}%</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // =========================================================
+      // 模組六：穿透曝險與半導體產業集中度試算器
+      // =========================================================
+      function round2(n) {
+        return Math.round((Number(n) || 0) * 100) / 100;
+      }
+
+      function computeModule6Data(summary) {
+        const m5 = computeModule5Data(summary);
+        const totalCap = m5.totalCapital;
+        const qqqRow = m5.rows.find(r => r.key === 'qqq');
+        const smhRow = m5.rows.find(r => r.key === 'smh');
+        const singleRow = m5.rows.find(r => r.key === 'single');
+
+        const qqqPct = qqqRow ? qqqRow.actualPct : 0;
+        const smhPct = smhRow ? smhRow.actualPct : 0;
+        const singleAmtM5 = singleRow ? singleRow.actualAmt : 0;
+        const pureEquityPct = m5.actualEquityPct;
+        const stageId = summary.stage.id;
+
+        const qqqSemiWeight = Number(state.lookThrough.qqqSemiWeight) || 0;
+        const smhDirectSemiPct = smhPct;
+        const qqqHiddenSemiPct = qqqPct * (qqqSemiWeight / 100);
+
+        let semiDirectStocksPct = 0;
+        let directStocksTotalAmt = 0;
+
+        const stocks = state.lookThrough.stocks.map(st => {
+          const directAmt = Number(st.directAmt) || 0;
+          directStocksTotalAmt += directAmt;
+          const directPctRaw = totalCap > 0 ? (directAmt / totalCap) * 100 : 0;
+          if (st.isSemi) {
+            semiDirectStocksPct += directPctRaw;
+          }
+          const qqqContribRaw = qqqPct * ((Number(st.qqqWeight) || 0) / 100);
+          const smhContribRaw = smhPct * ((Number(st.smhWeight) || 0) / 100);
+
+          const directPct = round2(directPctRaw);
+          const qqqContrib = round2(qqqContribRaw);
+          const smhContrib = round2(smhContribRaw);
+          const totalExposure = round2(directPct + qqqContrib + smhContrib);
+
+          let status = 'green';
+          let badgeText = '🟢 安全';
+          if (totalExposure > 12) {
+            status = 'red';
+            badgeText = '🔴 超標 · 優先減碼直接持股';
+          } else if (totalExposure >= 10) {
+            status = 'yellow';
+            badgeText = '🟡 警戒';
+          }
+
+          return {
+            ...st,
+            directAmt,
+            directPct,
+            qqqContrib,
+            smhContrib,
+            totalExposure,
+            status,
+            badgeText
+          };
+        });
+
+        const semiTotalCapitalPct = smhDirectSemiPct + qqqHiddenSemiPct + semiDirectStocksPct;
+        const semiPureEquityPct = pureEquityPct > 0 ? (semiTotalCapitalPct / pureEquityPct) * 100 : 0;
+
+        // Card B dynamic thresholds
+        let cardBWarn = 30;
+        let cardBRed = 35;
+        let cardBRuleLabel = 'L3';
+        if (stageId === 'L1' || stageId === 'L2') {
+          cardBWarn = 45;
+          cardBRed = 50;
+          cardBRuleLabel = `${stageId}`;
+        } else if (stageId === 'L4' || stageId === 'L5') {
+          cardBWarn = 20;
+          cardBRed = 25;
+          cardBRuleLabel = `${stageId}`;
+        }
+
+        return {
+          totalCap,
+          qqqPct,
+          smhPct,
+          pureEquityPct,
+          singleAmtM5,
+          directStocksTotalAmt,
+          stage: summary.stage,
+          qqqSemiWeight,
+          smhDirectSemiPct,
+          qqqHiddenSemiPct,
+          semiDirectStocksPct,
+          semiTotalCapitalPct,
+          semiPureEquityPct,
+          cardBWarn,
+          cardBRed,
+          cardBRuleLabel,
+          stocks
+        };
+      }
+
+      let ltBuiltSignature = '';
+      function buildModule6Table(stocks, currPrefix) {
+        const tbody = document.getElementById('lt-table-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        stocks.forEach(st => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-900/50 transition';
+          tr.dataset.stockId = st.id;
+          tr.innerHTML = `
+            <td class="px-3.5 py-2.5">
+              <input
+                type="text"
+                data-lt-action="name"
+                data-id="${escapeHtml(st.id)}"
+                value="${escapeHtml(st.name)}"
+                placeholder="輸入標的名稱 / 代號"
+                class="w-full min-w-[175px] rounded-md border border-slate-400/20 bg-slate-900/90 px-2.5 py-1 text-xs font-semibold text-slate-100 focus:border-sky-400 focus:outline-none"
+              />
+              ${st.note ? `<div class="mt-0.5 text-[10px] text-slate-400 pl-0.5">${escapeHtml(st.note)}</div>` : ''}
+            </td>
+            <td class="px-3.5 py-2.5 text-center">
+              <label class="inline-flex items-center justify-center gap-1.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  data-lt-action="isSemi"
+                  data-id="${escapeHtml(st.id)}"
+                  ${st.isSemi ? 'checked' : ''}
+                  class="h-4 w-4 rounded border-slate-500 bg-slate-900 text-amber-500 focus:ring-amber-500/40 focus:ring-offset-0 cursor-pointer"
+                />
+                <span class="text-[11px] ${st.isSemi ? 'text-amber-300 font-semibold' : 'text-slate-500'}">${st.isSemi ? '半導體' : '非半導體'}</span>
+              </label>
+            </td>
+            <td class="px-3.5 py-2.5 text-right">
+              <div class="inline-flex flex-col items-end gap-0.5">
+                <div class="relative flex items-center">
+                  <span id="lt-prefix-${escapeHtml(st.id)}" class="tabular-nums absolute left-2 text-[11px] text-slate-400 pointer-events-none">${currPrefix}</span>
+                  <input
+                    id="lt-direct-${escapeHtml(st.id)}"
+                    type="number"
+                    min="0"
+                    step="100"
+                    data-lt-action="directAmt"
+                    data-id="${escapeHtml(st.id)}"
+                    value="${Math.round(st.directAmt)}"
+                    class="tabular-nums w-28 rounded-md border border-slate-400/20 bg-slate-900/90 ${currPrefix === 'NT$' ? 'pl-9' : 'pl-6'} pr-2 py-1 text-right text-xs font-semibold text-slate-100 focus:border-amber-400 focus:outline-none"
+                  />
+                </div>
+                <span id="lt-direct-pct-${escapeHtml(st.id)}" class="tabular-nums text-[10px] text-slate-400">佔總資金 ${st.directPct.toFixed(2)}%</span>
+              </div>
+            </td>
+            <td class="px-3.5 py-2.5 text-right">
+              <div class="inline-flex flex-col items-end gap-0.5">
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  data-lt-action="qqqWeight"
+                  data-id="${escapeHtml(st.id)}"
+                  value="${st.qqqWeight}"
+                  class="tabular-nums w-20 rounded-md border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-right text-xs font-semibold text-sky-300 focus:border-sky-400 focus:outline-none"
+                />
+                <span id="lt-qqq-contrib-${escapeHtml(st.id)}" class="tabular-nums text-[10px] text-slate-400">+${st.qqqContrib.toFixed(2)}%</span>
+              </div>
+            </td>
+            <td class="px-3.5 py-2.5 text-right">
+              <div class="inline-flex flex-col items-end gap-0.5">
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  data-lt-action="smhWeight"
+                  data-id="${escapeHtml(st.id)}"
+                  value="${st.smhWeight}"
+                  class="tabular-nums w-20 rounded-md border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-right text-xs font-semibold text-teal-300 focus:border-teal-400 focus:outline-none"
+                />
+                <span id="lt-smh-contrib-${escapeHtml(st.id)}" class="tabular-nums text-[10px] text-slate-400">+${st.smhContrib.toFixed(2)}%</span>
+              </div>
+            </td>
+            <td class="px-3.5 py-2.5 text-right">
+              <div class="inline-flex flex-col items-end gap-1">
+                <span id="lt-total-exp-${escapeHtml(st.id)}" class="tabular-nums text-sm font-bold text-slate-50">${st.totalExposure.toFixed(2)}%</span>
+                <span id="lt-exp-badge-${escapeHtml(st.id)}" class="tabular-nums rounded-md border px-2 py-0.5 text-[10px] font-bold">
+                  ${st.badgeText}
+                </span>
+              </div>
+            </td>
+            <td class="px-3.5 py-2.5 text-center">
+              <button
+                type="button"
+                data-lt-action="delete"
+                data-id="${escapeHtml(st.id)}"
+                title="刪除列"
+                class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-400/15 bg-slate-900 text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/15 hover:text-rose-300"
+              >
+                <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        ltBuiltSignature = stocks.map(s => s.id).join('|');
+      }
+
+      const threshold12LinePlugin = {
+        id: 'threshold12Line',
+        afterDatasetsDraw(chart) {
+          const xScale = chart.scales.x;
+          const yScale = chart.scales.y;
+          if (!xScale || !yScale) return;
+          const xPixel = xScale.getPixelForValue(12);
+          if (xPixel < xScale.left || xPixel > xScale.right) return;
+          const ctx = chart.ctx;
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#F43F5E';
+          ctx.moveTo(xPixel, yScale.top);
+          ctx.lineTo(xPixel, yScale.bottom);
+          ctx.stroke();
+
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#FB7185';
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText('12% 警戒線', xPixel + 4, yScale.top + 11);
+          ctx.restore();
+        }
+      };
+
+      function renderModule6(summary, forceRebuildRows = false) {
+        const data = computeModule6Data(summary);
+        const curr = state.portfolio.currency;
+        const currPrefix = curr === 'TWD' ? 'NT$' : '$';
+
+        // Inherited Bar
+        document.getElementById('lt-inherit-total').textContent = formatMoney(data.totalCap, curr);
+        document.getElementById('lt-inherit-qqq').textContent = `${data.qqqPct.toFixed(1)}%`;
+        document.getElementById('lt-inherit-smh').textContent = `${data.smhPct.toFixed(1)}%`;
+        document.getElementById('lt-inherit-equity').textContent = `${data.pureEquityPct.toFixed(1)}%`;
+        document.getElementById('lt-inherit-stage').textContent = data.stage.name;
+
+        // Reconciliation Bar
+        const diffSingle = Math.round(data.directStocksTotalAmt) - Math.round(data.singleAmtM5);
+        const reconcileMsg = document.getElementById('lt-reconcile-msg');
+        const syncBtn = document.getElementById('btn-lt-sync-m5');
+        if (diffSingle === 0) {
+          reconcileMsg.className = 'tabular-nums inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300';
+          reconcileMsg.innerHTML = `<i data-lucide="check-circle-2" class="h-3.5 w-3.5"></i><span>個股合計 ${formatMoney(data.directStocksTotalAmt, curr)} 與模組五「單一 AI 個股」一致</span>`;
+          syncBtn.classList.add('hidden');
+        } else {
+          reconcileMsg.className = 'tabular-nums inline-flex items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-300';
+          reconcileMsg.innerHTML = `<i data-lucide="alert-circle" class="h-3.5 w-3.5"></i><span>本模組個股合計 ${formatMoney(data.directStocksTotalAmt, curr)} ≠ 模組五「單一 AI 個股」${formatMoney(data.singleAmtM5, curr)}</span>`;
+          syncBtn.classList.remove('hidden');
+        }
+
+        // Card A: Semiconductor % of Pure Equity
+        const semiEq = data.semiPureEquityPct;
+        const cardA = document.getElementById('lt-card-a');
+        const cardABadge = document.getElementById('lt-card-a-badge');
+        const cardAPctEl = document.getElementById('lt-semi-equity-pct');
+        const cardABar = document.getElementById('lt-card-a-bar');
+        const cardAAdvice = document.getElementById('lt-card-a-advice');
+
+        cardAPctEl.textContent = `${semiEq.toFixed(1)}%`;
+        cardABar.style.width = `${Math.min(100, Math.max(0, semiEq))}%`;
+
+        if (semiEq > 60) {
+          cardA.className = 'rounded-xl border border-rose-500/45 bg-slate-900/65 p-5 space-y-4';
+          cardABadge.className = 'tabular-nums rounded-full border border-rose-500/45 bg-rose-500/15 px-3 py-1 text-xs font-bold text-rose-300';
+          cardABadge.textContent = '🔴 超標紅線';
+          cardAPctEl.className = 'tabular-nums text-3xl sm:text-4xl font-bold text-rose-400';
+          cardABar.className = 'h-full rounded-full bg-rose-500 transition-all duration-300';
+          cardAAdvice.className = 'text-xs text-rose-200 leading-relaxed rounded-lg bg-rose-500/10 border border-rose-500/25 px-3 py-2';
+          cardAAdvice.textContent = '超標紅線（>60%）：組合已實質退化為單一產業基金，建議逢高調節 SMH 或晶片個股。';
+        } else if (semiEq >= 50) {
+          cardA.className = 'rounded-xl border border-amber-500/35 bg-slate-900/65 p-5 space-y-4';
+          cardABadge.className = 'tabular-nums rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300';
+          cardABadge.textContent = '🟡 警戒區間';
+          cardAPctEl.className = 'tabular-nums text-3xl sm:text-4xl font-bold text-amber-400';
+          cardABar.className = 'h-full rounded-full bg-amber-500 transition-all duration-300';
+          cardAAdvice.className = 'text-xs text-amber-200/90 leading-relaxed rounded-lg bg-slate-950/60 border border-slate-400/10 px-3 py-2';
+          cardAAdvice.textContent = '警戒區間（50%–60%）：提示停止加碼半導體，新增資金優先配置非半導體雲端巨頭或軟體股。';
+        } else {
+          cardA.className = 'rounded-xl border border-emerald-500/35 bg-slate-900/65 p-5 space-y-4';
+          cardABadge.className = 'tabular-nums rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300';
+          cardABadge.textContent = '🟢 安全區間';
+          cardAPctEl.className = 'tabular-nums text-3xl sm:text-4xl font-bold text-emerald-400';
+          cardABar.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+          cardAAdvice.className = 'text-xs text-emerald-200/90 leading-relaxed rounded-lg bg-slate-950/60 border border-slate-400/10 px-3 py-2';
+          cardAAdvice.textContent = '安全區間（<50%）：半導體佔純股票比重健康分散，仍具適度配置空間。';
+        }
+
+        // Card B: Semiconductor % of Total Capital (Dynamic Thresholds)
+        const semiTot = data.semiTotalCapitalPct;
+        const cardB = document.getElementById('lt-card-b');
+        const cardBBadge = document.getElementById('lt-card-b-badge');
+        const cardBPctEl = document.getElementById('lt-semi-total-pct');
+        const cardBBar = document.getElementById('lt-card-b-bar');
+        const cardBAdvice = document.getElementById('lt-card-b-advice');
+
+        document.getElementById('lt-card-b-rules').textContent =
+          `${data.cardBRuleLabel} 標準：<${data.cardBWarn}% 🟢｜${data.cardBWarn}%–${data.cardBRed}% 🟡｜>${data.cardBRed}% 🔴`;
+        document.getElementById('lt-card-b-warn-tick').style.left = `${data.cardBWarn}%`;
+        document.getElementById('lt-card-b-red-tick').style.left = `${data.cardBRed}%`;
+        const warnLbl = document.getElementById('lt-card-b-warn-lbl');
+        const redLbl = document.getElementById('lt-card-b-red-lbl');
+        warnLbl.style.left = `${data.cardBWarn}%`;
+        warnLbl.textContent = `${data.cardBWarn}%`;
+        redLbl.style.left = `${data.cardBRed}%`;
+        redLbl.textContent = `${data.cardBRed}%`;
+
+        cardBPctEl.textContent = `${semiTot.toFixed(1)}%`;
+        cardBBar.style.width = `${Math.min(100, Math.max(0, semiTot))}%`;
+
+        if (semiTot > data.cardBRed) {
+          cardB.className = 'rounded-xl border border-rose-500/45 bg-slate-900/65 p-5 space-y-4';
+          cardBBadge.className = 'tabular-nums rounded-full border border-rose-500/45 bg-rose-500/15 px-3 py-1 text-xs font-bold text-rose-300';
+          cardBBadge.textContent = '🔴 超標紅線';
+          cardBPctEl.className = 'tabular-nums text-3xl sm:text-4xl font-bold text-rose-400';
+          cardBBar.className = 'h-full rounded-full bg-rose-500 transition-all duration-300';
+          cardBAdvice.className = 'text-xs text-rose-200 leading-relaxed rounded-lg bg-rose-500/10 border border-rose-500/25 px-3 py-2';
+          cardBAdvice.textContent = `已超過 ${data.stage.id} 總資金半導體上限（>${data.cardBRed}%），建議依紀律逢反彈降載 SMH 或晶片個股。`;
+        } else if (semiTot >= data.cardBWarn) {
+          cardB.className = 'rounded-xl border border-amber-500/35 bg-slate-900/65 p-5 space-y-4';
+          cardBBadge.className = 'tabular-nums rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300';
+          cardBBadge.textContent = '🟡 警戒區間';
+          cardBPctEl.className = 'tabular-nums text-3xl sm:text-4xl font-bold text-amber-400';
+          cardBBar.className = 'h-full rounded-full bg-amber-500 transition-all duration-300';
+          cardBAdvice.className = 'text-xs text-amber-200/90 leading-relaxed rounded-lg bg-slate-950/60 border border-slate-400/10 px-3 py-2';
+          cardBAdvice.textContent = `接近 ${data.stage.id} 總資金半導體警戒帶（${data.cardBWarn}%–${data.cardBRed}%），請凍結新增晶片部位。`;
+        } else {
+          cardB.className = 'rounded-xl border border-emerald-500/35 bg-slate-900/65 p-5 space-y-4';
+          cardBBadge.className = 'tabular-nums rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300';
+          cardBBadge.textContent = '🟢 安全區間';
+          cardBPctEl.className = 'tabular-nums text-3xl sm:text-4xl font-bold text-emerald-400';
+          cardBBar.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+          cardBAdvice.className = 'text-xs text-slate-300 leading-relaxed rounded-lg bg-slate-950/60 border border-slate-400/10 px-3 py-2';
+          cardBAdvice.textContent = `目前總資金半導體曝險處於 ${data.stage.id} 安全上限（<${data.cardBWarn}%）之內。`;
+        }
+
+        // Breakdown Micro-line
+        document.getElementById('lt-semi-breakdown').innerHTML = `
+          <span>SMH 直接貢獻：<strong class="text-teal-300">${data.smhDirectSemiPct.toFixed(1)}%</strong></span>
+          <span class="text-slate-600">+</span>
+          <span>QQQ 隱藏半導體：<strong class="text-sky-300">${data.qqqHiddenSemiPct.toFixed(1)}%</strong></span>
+          <span class="text-slate-600">+</span>
+          <span>半導體直接個股：<strong class="text-amber-300">${data.semiDirectStocksPct.toFixed(1)}%</strong></span>
+          <span class="text-slate-600">=</span>
+          <span>總計：<strong class="text-slate-100">${data.semiTotalCapitalPct.toFixed(1)}%</strong></span>
+        `;
+
+        // Sync QQQ Semi Weight Input
+        const qqqSemiEl = document.getElementById('lt-qqq-semi-weight');
+        if (qqqSemiEl && document.activeElement !== qqqSemiEl) {
+          qqqSemiEl.value = state.lookThrough.qqqSemiWeight;
+        }
+
+        // Build or Update Table Rows in-place
+        const currentSig = data.stocks.map(s => s.id).join('|');
+        if (forceRebuildRows || ltBuiltSignature !== currentSig) {
+          buildModule6Table(data.stocks, currPrefix);
+        }
+
+        data.stocks.forEach(st => {
+          const directInput = document.getElementById(`lt-direct-${st.id}`);
+          if (directInput) {
+            directInput.classList.toggle('pl-9', curr === 'TWD');
+            directInput.classList.toggle('pl-6', curr !== 'TWD');
+          }
+          const prefixSpan = document.getElementById(`lt-prefix-${st.id}`);
+          if (prefixSpan) prefixSpan.textContent = currPrefix;
+
+          const directPctEl = document.getElementById(`lt-direct-pct-${st.id}`);
+          if (directPctEl) directPctEl.textContent = `佔總資金 ${st.directPct.toFixed(2)}%`;
+
+          const qqqC = document.getElementById(`lt-qqq-contrib-${st.id}`);
+          if (qqqC) qqqC.textContent = `+${st.qqqContrib.toFixed(2)}%`;
+
+          const smhC = document.getElementById(`lt-smh-contrib-${st.id}`);
+          if (smhC) smhC.textContent = `+${st.smhContrib.toFixed(2)}%`;
+
+          const totExpEl = document.getElementById(`lt-total-exp-${st.id}`);
+          if (totExpEl) totExpEl.textContent = `${st.totalExposure.toFixed(2)}%`;
+
+          const badgeEl = document.getElementById(`lt-exp-badge-${st.id}`);
+          if (badgeEl) {
+            badgeEl.textContent = st.badgeText;
+            if (st.status === 'red') {
+              badgeEl.className = 'tabular-nums rounded-md border border-rose-500/45 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-300';
+            } else if (st.status === 'yellow') {
+              badgeEl.className = 'tabular-nums rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300';
+            } else {
+              badgeEl.className = 'tabular-nums rounded-md border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300';
+            }
+          }
+        });
+
+        // Stacked Horizontal Bar Chart
+        const chartWrap = document.getElementById('lt-chart-wrap');
+        if (chartWrap) {
+          chartWrap.style.height = `${Math.max(210, data.stocks.length * 46 + 60)}px`;
+        }
+
+        const labels = data.stocks.map(s => s.name || '未命名標的');
+        const directArr = data.stocks.map(s => s.directPct);
+        const qqqArr = data.stocks.map(s => s.qqqContrib);
+        const smhArr = data.stocks.map(s => s.smhContrib);
+        const maxVal = Math.max(15, ...data.stocks.map(s => s.totalExposure + 2));
+
+        if (!lookThroughChart && typeof Chart !== 'undefined') {
+          const ctx = document.getElementById('look-through-chart').getContext('2d');
+          lookThroughChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: '直接持股',
+                  data: directArr,
+                  backgroundColor: '#F59E0B',
+                  borderColor: '#0B1120',
+                  borderWidth: 1.5,
+                  borderRadius: 3
+                },
+                {
+                  label: '透過 QQQ',
+                  data: qqqArr,
+                  backgroundColor: '#38BDF8',
+                  borderColor: '#0B1120',
+                  borderWidth: 1.5,
+                  borderRadius: 3
+                },
+                {
+                  label: '透過 SMH',
+                  data: smhArr,
+                  backgroundColor: '#2DD4BF',
+                  borderColor: '#0B1120',
+                  borderWidth: 1.5,
+                  borderRadius: 3
+                }
+              ]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 300 },
+              scales: {
+                x: {
+                  stacked: true,
+                  min: 0,
+                  suggestedMax: Math.ceil(maxVal),
+                  grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                  ticks: {
+                    color: '#94A3B8',
+                    font: { family: 'JetBrains Mono', size: 10 },
+                    callback: (v) => `${v}%`
+                  }
+                },
+                y: {
+                  stacked: true,
+                  grid: { display: false },
+                  ticks: {
+                    color: '#E2E8F0',
+                    font: { family: 'Noto Sans TC', size: 11, weight: '600' }
+                  }
+                }
+              },
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                  titleColor: '#F8FAFC',
+                  bodyColor: '#CBD5E1',
+                  borderColor: 'rgba(148, 163, 184, 0.25)',
+                  borderWidth: 1,
+                  callbacks: {
+                    label: (ctx) => ` ${ctx.dataset.label}：${ctx.parsed.x.toFixed(2)}%`
+                  }
+                }
+              }
+            },
+            plugins: [threshold12LinePlugin]
+          });
+        } else if (lookThroughChart) {
+          lookThroughChart.data.labels = labels;
+          lookThroughChart.data.datasets[0].data = directArr;
+          lookThroughChart.data.datasets[1].data = qqqArr;
+          lookThroughChart.data.datasets[2].data = smhArr;
+          lookThroughChart.options.scales.x.suggestedMax = Math.ceil(maxVal);
+          lookThroughChart.update();
+        }
+      }
+
+      // Master Render
+      function renderAll(skipModule1Rebuild = false) {
+        const summary = getSignalSummary();
+        renderModule0(summary);
+        if (!skipModule1Rebuild) {
+          renderModule1();
+        }
+        renderModule4(summary);
+        renderModule5(summary);
+        renderModule6(summary, !skipModule1Rebuild);
+        renderModule2();
+        renderModule3();
+        if (typeof lucide !== 'undefined') {
+          lucide.createIcons();
+        }
+      }
+
+      // Generate Markdown Report
+      function generateMarkdownReport() {
+        const summary = getSignalSummary();
+        const stage = summary.stage;
+        const instruction = getAllocatorInstruction(state.actualPosition, stage);
+        const m5 = computeModule5Data(summary);
+        const m6 = computeModule6Data(summary);
+        const curr = state.portfolio.currency;
+        const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
+        const sigLabel = s => s === 'green' ? '🟢 綠燈' : (s === 'red' ? '🔴 紅燈' : '🟡 黃燈');
+
+        const indLines = INDICATORS_META.map((m, i) => {
+          const st = state.indicators[m.id];
+          return [
+            `### ${i + 1}. ${m.title}（${sigLabel(st.signal)}）`,
+            `- **追蹤標的**：${m.targets.join(', ')}`,
+            `- **本季實測數值**：${st.value ? st.value : '（尚未填寫）'}`,
+            `- **觀察筆記**：${st.note ? st.note.replace(/\n/g, ' ') : '（無）'}`
+          ].join('\n');
+        }).join('\n\n');
+
+        const csLines = m5.rows.map(r => {
+          const roundedDiff = Math.round(r.diffAmt);
+          const actionText = roundedDiff === 0
+            ? '符合目標'
+            : `${roundedDiff > 0 ? '加碼' : '減碼'} ${formatSignedMoney(r.diffAmt, curr)}（分 3 批每批 ${formatMoney(Math.abs(r.trancheAmt), curr)}）`;
+          return `| ${r.name} | ${formatMoney(r.actualAmt, curr)} (${r.actualPct.toFixed(1)}%) | ${formatMoney(r.targetAmt, curr)} (${r.targetPct.toFixed(1)}%) | ${actionText} |`;
+        }).join('\n');
+
+        const semiEqStatus = m6.semiPureEquityPct > 60 ? '🔴 超標紅線' : (m6.semiPureEquityPct >= 50 ? '🟡 警戒區間' : '🟢 安全區間');
+        const semiTotStatus = m6.semiTotalCapitalPct > m6.cardBRed ? '🔴 超標紅線' : (m6.semiTotalCapitalPct >= m6.cardBWarn ? '🟡 警戒區間' : '🟢 安全區間');
+
+        const ltLines = m6.stocks.map(s =>
+          `| ${s.name} | ${s.isSemi ? '是' : '否'} | ${formatMoney(s.directAmt, curr)} (${s.directPct.toFixed(2)}%) | +${s.qqqContrib.toFixed(2)}% | +${s.smhContrib.toFixed(2)}% | **${s.totalExposure.toFixed(2)}%** | ${s.badgeText} |`
+        ).join('\n');
+
+        const doneCount = CHECKLIST_ITEMS.filter(c => state.checklist[c.id]).length;
+        const chkLines = CHECKLIST_ITEMS.map((c, idx) =>
+          `- [${state.checklist[c.id] ? 'x' : ' '}] ${idx + 1}. ${c.text}`
+        ).join('\n');
+
+        return `# AI 市場反轉與結構監控報告（${state.quarter || '2026 Q4'}）
+
+> 匯出時間：${nowStr}
+
+## 一、即時訊號總結（Executive Signal）
+- **綜合判定**：${summary.execHeadline}
+- **燈號統計**：🟢 綠燈 ${summary.green} ｜ 🟡 黃燈 ${summary.yellow} ｜ 🔴 紅燈 ${summary.red}
+- **說明**：${summary.execDesc}
+
+## 二、紀律化部位與現金水位決策（模組四）
+- **當前作戰等級**：${stage.name}${summary.ind5 === 'red' ? ' ⚠️（觸發指標 5 一票否決權）' : ''}
+- **判定依據**：${summary.stageReason}
+- **目標持股水位與建議區間**：${stage.targetEquity}%（區間 ${stage.minEquity}%–${stage.maxEquity}%）
+- **建議現金水位**：${stage.cashRange}
+- **目前實際持股水位**：${state.actualPosition}%（實際現金 ${100 - state.actualPosition}%）
+- **系統建議加減碼動作**：${instruction.message}
+
+## 三、核心—衛星內部配置與再平衡試算（模組五）
+- **計價幣別與總資金**：${curr} ｜ ${formatMoney(m5.totalCapital, curr)}（實際持股 ${m5.actualEquityPct.toFixed(1)}% / 現金 ${m5.actualCashPct.toFixed(1)}%）
+- **套用權重基準**：${stage.name}
+
+| 資產層級 | 目前實際部位 | 系統目標部位 | 再平衡建議（分 3 批） |
+| --- | ---: | ---: | --- |
+${csLines}
+
+## 四、穿透曝險與半導體集中度摘要（模組六）
+- **半導體佔純股票部位**：${m6.semiPureEquityPct.toFixed(1)}%（${semiEqStatus}）
+- **半導體佔總資金比重**：${m6.semiTotalCapitalPct.toFixed(1)}%（${semiTotStatus}，${stage.id} 門檻：${m6.cardBWarn}% / ${m6.cardBRed}%）
+- **曝險拆解**：SMH 直接 ${m6.smhDirectSemiPct.toFixed(1)}% ＋ QQQ 隱藏 ${m6.qqqHiddenSemiPct.toFixed(1)}%（QQQ 半導體權重 ${m6.qqqSemiWeight}%）＋ 半導體直接個股 ${m6.semiDirectStocksPct.toFixed(1)}%
+
+| 標的名稱 | 半導體 | 直接持股 | QQQ 貢獻 | SMH 貢獻 | 穿透後總曝險 | 風險燈號 |
+| --- | :---: | ---: | ---: | ---: | ---: | --- |
+${ltLines}
+
+## 五、5 大硬指標實測與筆記（模組一）
+${indLines}
+
+## 六、三大預測劇本主觀權重（模組二）
+- **劇本 A｜資本紀律與應用變現**：${state.scenarios.a}%
+- **劇本 B｜總經流動性救市（Fed 轉鴿 ＋ TINA）**：${state.scenarios.b}%
+- **劇本 C｜估值深度去槓桿**：${state.scenarios.c}%
+- **權重總和**：${state.scenarios.a + state.scenarios.b + state.scenarios.c}%
+
+## 七、每季財報檢核清單（模組三 · ${doneCount}/${CHECKLIST_ITEMS.length}）
+${chkLines}
+`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Event Bindings
+      function bindEvents() {
+        // Module 1 Delegated Events
+        const grid = document.getElementById('indicators-grid');
+        grid.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const id = Number(btn.dataset.id);
+
+          if (action === 'set-signal') {
+            state.indicators[id].signal = btn.dataset.signal;
+            saveState();
+            renderAll(false);
+          } else if (action === 'toggle-criteria') {
+            state.indicators[id].criteriaOpen = !state.indicators[id].criteriaOpen;
+            saveState();
+            renderAll(false);
+          }
+        });
+
+        grid.addEventListener('input', (e) => {
+          const el = e.target;
+          const action = el.dataset.action;
+          const id = Number(el.dataset.id);
+          if (action === 'input-value') {
+            state.indicators[id].value = el.value;
+            saveState();
+          } else if (action === 'input-note') {
+            state.indicators[id].note = el.value;
+            saveState();
+          }
+        });
+
+        // Module 4 Position Slider & Number Input
+        const posSlider = document.getElementById('actual-position-slider');
+        const posInput = document.getElementById('actual-position-input');
+
+        posSlider.addEventListener('input', (e) => {
+          state.actualPosition = Number(e.target.value);
+          saveState();
+          renderModule4(getSignalSummary());
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        });
+
+        posInput.addEventListener('input', (e) => {
+          let val = parseInt(e.target.value, 10);
+          if (isNaN(val)) return;
+          val = Math.max(0, Math.min(100, val));
+          state.actualPosition = val;
+          saveState();
+          renderModule4(getSignalSummary());
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        });
+
+        posInput.addEventListener('blur', () => {
+          posInput.value = state.actualPosition;
+        });
+
+        // Module 5 Currency Toggle
+        ['btn-curr-usd', 'btn-curr-twd'].forEach(btnId => {
+          document.getElementById(btnId).addEventListener('click', (e) => {
+            const curr = e.currentTarget.dataset.currency;
+            state.portfolio.currency = curr;
+            saveState();
+            const sum = getSignalSummary();
+            renderModule5(sum);
+            renderModule6(sum, false);
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+          });
+        });
+
+        // Module 5 Holding Inputs (Delegated)
+        const csRowsContainer = document.getElementById('cs-rows-container');
+        csRowsContainer.addEventListener('input', (e) => {
+          const el = e.target;
+          if (el.dataset.action !== 'cs-holding') return;
+          const key = el.dataset.key;
+          const parsed = parseFloat(el.value);
+          state.portfolio.holdings[key] = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+          saveState();
+          const sum = getSignalSummary();
+          renderModule5(sum);
+          renderModule6(sum, false);
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        });
+
+        csRowsContainer.addEventListener('blur', (e) => {
+          const el = e.target;
+          if (el.dataset.action !== 'cs-holding') return;
+          const key = el.dataset.key;
+          el.value = Math.round(state.portfolio.holdings[key]);
+        }, true);
+
+        // Module 5 Align to Target Button
+        document.getElementById('btn-align-target').addEventListener('click', () => {
+          const summary = getSignalSummary();
+          const data = computeModule5Data(summary);
+          const total = data.totalCapital > 0 ? data.totalCapital : 100000;
+          const weights = CORE_SATELLITE_WEIGHTS[summary.stage.id];
+
+          const qqqAmt = Math.round(total * (weights.qqq / 100));
+          const smhAmt = Math.round(total * (weights.smh / 100));
+          const singleAmt = Math.round(total * (weights.single / 100));
+          const sgovAmt = Math.max(0, Math.round(total) - qqqAmt - smhAmt - singleAmt);
+
+          state.portfolio.holdings = { qqq: qqqAmt, smh: smhAmt, single: singleAmt, sgov: sgovAmt };
+          saveState();
+          renderModule5(summary);
+          renderModule6(summary, false);
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+          showToast(`已一鍵對齊 ${summary.stage.id} 目標比例`);
+        });
+
+        // Module 5 Sync Equity % to Module 4
+        document.getElementById('btn-sync-to-m4').addEventListener('click', () => {
+          const summary = getSignalSummary();
+          const data = computeModule5Data(summary);
+          const roundedEquity = Math.max(0, Math.min(100, Math.round(data.actualEquityPct)));
+          state.actualPosition = roundedEquity;
+          saveState();
+          renderModule4(summary);
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+          showToast(`已同步實際持股 ${roundedEquity}% 至模組四`);
+        });
+
+        // Module 6 QQQ Semi Weight Input
+        document.getElementById('lt-qqq-semi-weight').addEventListener('input', (e) => {
+          const parsed = parseFloat(e.target.value);
+          state.lookThrough.qqqSemiWeight = Number.isFinite(parsed) ? Math.max(0, Math.min(100, parsed)) : 0;
+          saveState();
+          renderModule6(getSignalSummary(), false);
+        });
+
+        // Module 6 Add Custom Stock
+        document.getElementById('btn-lt-add-stock').addEventListener('click', () => {
+          const newId = `st_custom_${Date.now()}`;
+          state.lookThrough.stocks.push({
+            id: newId,
+            name: '自訂標的',
+            note: '',
+            directAmt: 0,
+            qqqWeight: 0,
+            smhWeight: 0,
+            isSemi: false
+          });
+          saveState();
+          renderModule6(getSignalSummary(), true);
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+          const newInput = document.querySelector(`tr[data-stock-id="${newId}"] input[data-lt-action="name"]`);
+          if (newInput) {
+            newInput.focus();
+            newInput.select();
+          }
+        });
+
+        // Module 6 Sync Direct Stocks Total to Module 5
+        document.getElementById('btn-lt-sync-m5').addEventListener('click', () => {
+          const sum = getSignalSummary();
+          const m6 = computeModule6Data(sum);
+          state.portfolio.holdings.single = Math.round(m6.directStocksTotalAmt);
+          saveState();
+          renderModule5(sum);
+          renderModule6(sum, false);
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+          showToast(`已同步個股合計 ${formatMoney(m6.directStocksTotalAmt)} 至模組五`);
+        });
+
+        // Module 6 Table Delegated Events
+        const ltTbody = document.getElementById('lt-table-tbody');
+        ltTbody.addEventListener('input', (e) => {
+          const el = e.target;
+          const action = el.dataset.ltAction;
+          const id = el.dataset.id;
+          if (!action || !id) return;
+          const stock = state.lookThrough.stocks.find(s => s.id === id);
+          if (!stock) return;
+
+          if (action === 'name') {
+            stock.name = el.value;
+          } else if (action === 'directAmt') {
+            const val = parseFloat(el.value);
+            stock.directAmt = Number.isFinite(val) && val >= 0 ? val : 0;
+          } else if (action === 'qqqWeight') {
+            const val = parseFloat(el.value);
+            stock.qqqWeight = Number.isFinite(val) ? Math.max(0, Math.min(100, val)) : 0;
+          } else if (action === 'smhWeight') {
+            const val = parseFloat(el.value);
+            stock.smhWeight = Number.isFinite(val) ? Math.max(0, Math.min(100, val)) : 0;
+          }
+          saveState();
+          renderModule6(getSignalSummary(), false);
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        });
+
+        ltTbody.addEventListener('change', (e) => {
+          const el = e.target;
+          if (el.dataset.ltAction !== 'isSemi') return;
+          const stock = state.lookThrough.stocks.find(s => s.id === el.dataset.id);
+          if (!stock) return;
+          stock.isSemi = el.checked;
+          const labelSpan = el.nextElementSibling;
+          if (labelSpan) {
+            labelSpan.textContent = stock.isSemi ? '半導體' : '非半導體';
+            labelSpan.className = `text-[11px] ${stock.isSemi ? 'text-amber-300 font-semibold' : 'text-slate-500'}`;
+          }
+          saveState();
+          renderModule6(getSignalSummary(), false);
+        });
+
+        ltTbody.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-lt-action="delete"]');
+          if (!btn) return;
+          const id = btn.dataset.id;
+          state.lookThrough.stocks = state.lookThrough.stocks.filter(s => s.id !== id);
+          saveState();
+          renderModule6(getSignalSummary(), true);
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+          showToast('已移除標的列');
+        });
+
+        // Module 2 Scenario Sliders
+        ['a', 'b', 'c'].forEach(key => {
+          document.getElementById(`slider-scenario-${key}`).addEventListener('input', (e) => {
+            state.scenarios[key] = Number(e.target.value);
+            saveState();
+            renderModule2();
+          });
+        });
+
+        // Normalize scenarios to 100%
+        document.getElementById('btn-normalize-scenarios').addEventListener('click', () => {
+          const { a, b, c } = state.scenarios;
+          const total = a + b + c;
+          if (total === 0) {
+            state.scenarios = { a: 50, b: 30, c: 20 };
+          } else {
+            const na = Math.round((a / total) * 100);
+            const nb = Math.round((b / total) * 100);
+            const nc = Math.max(0, 100 - na - nb);
+            state.scenarios = { a: na, b: nb, c: nc };
+          }
+          saveState();
+          renderModule2();
+          showToast('劇本權重已校正為 100%');
+        });
+
+        // Scenario Card Expand/Collapse
+        document.getElementById('scenario-cards-container').addEventListener('click', (e) => {
+          const btn = e.target.closest('.scenario-toggle');
+          if (!btn) return;
+          const body = btn.nextElementSibling;
+          const icon = btn.querySelector('svg, i');
+          const expanded = btn.getAttribute('aria-expanded') === 'true';
+          btn.setAttribute('aria-expanded', String(!expanded));
+          body.classList.toggle('hidden');
+          if (icon) {
+            icon.classList.toggle('rotate-180');
+          }
+        });
+
+        // Module 3 Checklist & Quarter Input
+        document.getElementById('checklist-container').addEventListener('change', (e) => {
+          const cb = e.target.closest('input[data-action="toggle-check"]');
+          if (!cb) return;
+          state.checklist[cb.dataset.id] = cb.checked;
+          saveState();
+          renderModule3();
+        });
+
+        document.getElementById('quarter-label-input').addEventListener('input', (e) => {
+          state.quarter = e.target.value;
+          saveState();
+          document.getElementById('header-quarter-badge').textContent = state.quarter || '2026 Q4';
+        });
+
+        // Copy Markdown
+        document.getElementById('btn-copy-md').addEventListener('click', async () => {
+          const md = generateMarkdownReport();
+          try {
+            await navigator.clipboard.writeText(md);
+            showToast('已複製 Markdown 檢核報告至剪貼簿');
+          } catch (err) {
+            const ta = document.createElement('textarea');
+            ta.value = md;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('已複製 Markdown 檢核報告至剪貼簿');
+          }
+        });
+
+        // Download Markdown
+        const downloadMd = () => {
+          const md = generateMarkdownReport();
+          const safeQuarter = (state.quarter || '2026-Q4').trim().replace(/\s+/g, '-').replace(/[^\w\-]/g, '');
+          const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `AI-Market-Radar-${safeQuarter}.md`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast(`已下載 AI-Market-Radar-${safeQuarter}.md`);
+        };
+
+        document.getElementById('btn-download-md').addEventListener('click', downloadMd);
+        document.getElementById('btn-nav-export').addEventListener('click', downloadMd);
+
+        // Reset to Defaults
+        document.getElementById('btn-reset-all').addEventListener('click', () => {
+          if (confirm('確定要將所有燈號、實測筆記、部位水位、核心配置、穿透曝險、劇本權重與檢核清單重置為系統預設值嗎？')) {
+            state = getDefaultState();
+            saveState();
+            renderAll(false);
+            showToast('已重置為系統預設值');
+          }
+        });
+
+        // Scrollspy for Sticky Nav
+        const navItems = document.querySelectorAll('.nav-item');
+        const sectionIds = ['module-0', 'module-1', 'module-4', 'module-5', 'module-6', 'module-2', 'module-3'];
+        const sections = sectionIds.map(id => document.getElementById(id)).filter(Boolean);
+
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              const targetId = entry.target.id;
+              navItems.forEach(link => {
+                if (link.dataset.target === targetId) {
+                  link.classList.add('nav-link-active');
+                } else {
+                  link.classList.remove('nav-link-active');
+                }
+              });
+            }
+          });
+        }, {
+          rootMargin: '-20% 0px -65% 0px',
+          threshold: 0.05
+        });
+
+        sections.forEach(sec => observer.observe(sec));
+      }
+
+      // Initialize
+      document.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        renderAll(false);
+      });
+    })();
+  </script>
+</body>
+</html>
